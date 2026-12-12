@@ -2,7 +2,7 @@
  "name": "WIR Control",
  "short_name": "WIR Control",
  "description": "Inspection requests, replies, reports",
- "id": "./",
+ "id": "/noor-apps/wir/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
