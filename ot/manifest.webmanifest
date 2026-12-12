@@ -2,7 +2,7 @@
  "name": "Night Shift OT",
  "short_name": "OT Tracker",
  "description": "Log and approve overtime",
- "id": "./",
+ "id": "/noor-apps/ot/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
