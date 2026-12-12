@@ -369,6 +369,9 @@ const CORE_L = {
   demoBar: ['DEMO MODE — fake data, nothing is sent to the server', 'وضع العرض — بيانات وهمية، لا يُرسل شيء للخادم'],
   refresh: ['Refresh', 'تحديث'], logout: ['Log out', 'خروج'], updated: ['Updated', 'آخر تحديث'],
   enterPw: ['Enter the password', 'أدخل كلمة المرور'], wrongPw: ['Wrong password', 'كلمة مرور خاطئة'],
+  yourName: ['Your name', 'اسمك'], pin: ['Your PIN', 'الرقم السري (PIN)'], enterPin: ['Enter your PIN', 'أدخل الرقم السري'], pickYourName: ['Choose your name', 'اختار اسمك'],
+  pinNotSet: ['No PIN is set for you yet — ask the admin', 'لسه مافيش رقم سري ليك — كلّم الأدمن'], namesFail: ['Could not load the names list', 'تعذّر تحميل قائمة الأسماء'],
+  wrongPin: ['Wrong name or PIN', 'الاسم أو الرقم السري غلط'],
   tooMany: ['Too many wrong attempts. Try again in 10 minutes.', 'محاولات خاطئة كثيرة. حاول بعد 10 دقائق.'],
   offline: ['You are offline. Check the connection and retry.', 'لا يوجد اتصال بالإنترنت. تحقق من الاتصال وأعد المحاولة.'],
   network: ['Cannot reach the server. Check the URL / connection.', 'تعذر الوصول إلى الخادم. تحقق من الرابط أو الاتصال.'],
@@ -405,7 +408,7 @@ function t(k, vars) {
 }
 
 /* ---------- Session state (token lives ONLY in memory) ---------- */
-const S = { token: null, role: null, demo: false, data: null, lastUpdated: null, view: null, loading: false, loadError: null, charts: {}, ui: {} };
+const S = { token: null, role: null, user: '', demo: false, data: null, lastUpdated: null, view: null, loading: false, loadError: null, charts: {}, ui: {} };
 
 /* ---------- Dates (all "yyyy-mm-dd" text; null-safe) ---------- */
 const D = {
@@ -545,6 +548,8 @@ function errMsg(e) {
     if (/wrong password/i.test(e.msg)) return t('wrongPw');
     if (/too many/i.test(e.msg)) return t('tooMany');
     if (/not allowed/i.test(e.msg)) return t('notAllowed');
+    if (/PIN not set/i.test(e.msg)) return t('pinNotSet');
+    if (/choose your name/i.test(e.msg)) return t('pickYourName');
     return (APP.serverMsg && APP.serverMsg(e.msg)) || (t('serverErr') + ': ' + e.msg);
   }
   return t({ offline: 'offline', network: 'network', timeout: 'timeout', badresp: 'badresp', nourl: 'nourl', expired: 'expired' }[e.code] || 'serverErr');
@@ -652,7 +657,8 @@ function buildLogin() {
       <fieldset style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:6px">${t('role')}</legend>
         <div class="seg" style="grid-template-columns:repeat(${roles.length},1fr)">${roles.map((r, i) => `<input type="radio" name="role" id="r-${r.id}" value="${r.id}" ${i === 0 ? 'checked' : ''}><label for="r-${r.id}"><span class="ico" aria-hidden="true">${r.icon}</span>${t(r.key)}</label>`).join('')}</div>
       </fieldset>
-      <div class="field"><label for="pw">${t('password')}</label><div class="pw-wrap"><input class="input" id="pw" type="password" autocomplete="current-password" required>
+      <div class="field hidden" id="userWrap"><label for="loginUser">${t('yourName')}</label><select class="input" id="loginUser"><option value="">${t('pickYourName')}</option></select></div>
+      <div class="field"><label for="pw" id="pwLabel">${t('password')}</label><div class="pw-wrap"><input class="input" id="pw" type="password" autocomplete="current-password" required>
         <button type="button" class="pw-toggle" id="pwToggle" aria-pressed="false" aria-label="${LANG === 'ar' ? 'إظهار كلمة المرور' : 'Show password'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <div class="login-msg" id="loginMsg" role="alert" aria-live="assertive"></div>
       <button class="btn block" type="submit" id="loginBtn">${t('login')}</button>
@@ -666,29 +672,49 @@ function buildLogin() {
   $$('img.app-icon', $('#login')).forEach(i => i.src = ICON_URI());
   $$('[data-action="lang"]').forEach(b => b.textContent = LANG === 'ar' ? 'EN' : 'عربي');
   $('#loginForm').addEventListener('submit', doLogin);
-  $('#demoBtn').addEventListener('click', () => { const role = ($('input[name="role"]:checked') || {}).value; startSession(null, role, true); });
+  $('#demoBtn').addEventListener('click', () => { const role = ($('input[name="role"]:checked') || {}).value; startSession(null, role, true, isPersonal(role) ? ($('#loginUser').value || '') : ''); });
+  $$('input[name="role"]').forEach(r => r.addEventListener('change', syncLoginRole));
+  $('#loginUser').addEventListener('change', () => { const v = $('#loginUser').value; v ? store.set('last_user', v) : store.del('last_user'); });
+  syncLoginRole();
   $('#pwToggle').addEventListener('click', () => { const i = $('#pw'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; $('#pwToggle').setAttribute('aria-pressed', String(s)); i.focus(); });
   $('#settingsBtn').addEventListener('click', () => { const open = $('#settingsBox').classList.toggle('hidden') === false; $('#settingsBtn').setAttribute('aria-expanded', String(open)); if (open) $('#apiUrlInput').focus(); });
   $('#saveUrlBtn').addEventListener('click', () => { const v = $('#apiUrlInput').value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { toast(t('urlBad'), 'err'); return; } store.set('api_url', v); toast(t('urlSaved'), 'ok'); buildLogin(); });
   $('#clearUrlBtn').addEventListener('click', () => { store.del('api_url'); buildLogin(); });
 }
+/* personal roles (e.g. engineers): own name + own PIN instead of a shared password */
+function isPersonal(role) { return !!(APP.personalRoles && APP.personalRoles.indexOf(role) > -1); }
+function syncLoginRole() {
+  const role = ($('input[name="role"]:checked') || {}).value, pers = isPersonal(role), pw = $('#pw');
+  $('#userWrap').classList.toggle('hidden', !pers);
+  $('#pwLabel').textContent = pers ? t('pin') : t('password');
+  pw.setAttribute('inputmode', pers ? 'numeric' : 'text'); pw.setAttribute('maxlength', pers ? '8' : '200');
+  if (pers) loadLoginNames();
+}
+async function loadLoginNames() {
+  const sel = $('#loginUser'); if (!sel || !apiUrl()) return;
+  const fill = names => { const last = store.get('last_user') || ''; sel.innerHTML = `<option value="">${esc(t('pickYourName'))}</option>` + names.map(n => `<option value="${esc(n)}" ${n === last ? 'selected' : ''}>${esc(n)}</option>`).join(''); };
+  if (S.loginNames) fill(S.loginNames);            // show the last list at once, then refresh it
+  try { const r = await api({ fn: 'loginNames' }); const keep = sel.value; S.loginNames = r.names || []; fill(S.loginNames); if (keep && S.loginNames.includes(keep)) sel.value = keep; }
+  catch (e) { $('#loginMsg').textContent = t('namesFail') + ' — ' + errMsg(e); }
+}
 function loginError(msg) { $('#loginMsg').textContent = msg; const c = $('#loginCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
 async function doLogin(e) {
   e.preventDefault();
-  const role = ($('input[name="role"]:checked') || {}).value, pw = $('#pw').value;
+  const role = ($('input[name="role"]:checked') || {}).value, pw = $('#pw').value, pers = isPersonal(role), user = pers ? $('#loginUser').value : '';
   $('#loginMsg').textContent = '';
-  if (!pw) return loginError(t('enterPw'));
+  if (pers && !user) return loginError(t('pickYourName'));
+  if (!pw) return loginError(pers ? t('enterPin') : t('enterPw'));
   if (!apiUrl()) { $('#settingsBox').classList.remove('hidden'); return loginError(t('nourl')); }
   const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = '…'; S.demo = false;
   try {
-    const r = await api({ fn: 'login', role, password: pw });
+    const r = await api(Object.assign({ fn: 'login', role, password: pw }, pers ? { user } : {}));
     if (!r || !r.token) throw { code: 'badresp' };
-    $('#pw').value = ''; startSession(r.token, r.role || role, false);
-  } catch (err) { loginError(errMsg(err)); }
+    $('#pw').value = ''; startSession(r.token, r.role || role, false, r.user || '');
+  } catch (err) { loginError(pers && err && err.code === 'server' && /wrong password/i.test(err.msg) ? t('wrongPin') : errMsg(err)); }
   finally { btn.disabled = false; btn.textContent = t('login'); }
 }
-function startSession(token, role, demo) {
-  Object.assign(S, { token, role, demo, data: null, lastUpdated: null, ui: {} });
+function startSession(token, role, demo, user) {
+  Object.assign(S, { token, role, demo, user: user || '', data: null, lastUpdated: null, ui: {} });
   setPreset('month');
   APP.initUi && APP.initUi();
   $('#ribbon').classList.toggle('hidden', !demo); $('#demoBar').classList.toggle('hidden', !demo);
@@ -697,7 +723,7 @@ function startSession(token, role, demo) {
   renderShell(); touch(); loadData();
 }
 function logout(msg) {
-  Object.assign(S, { token: null, role: null, demo: false, data: null });
+  Object.assign(S, { token: null, role: null, user: '', demo: false, data: null });
   destroyCharts(); closeModal(true);
   $('#main').innerHTML = ''; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#ribbon').classList.add('hidden');
   buildLogin(); if (msg) loginError(msg);
@@ -777,6 +803,7 @@ const APP = {
   id: 'otapp', name: 'Night Shift OT', installName: 'OT Tracker', theme: '#1a1446', weekStart: 6,
   colors: { brand: '#1a1446', brand2: '#3b2f8f', accent: '#F5A524', accentD: '#d98b0c', accentSoft: '#fff6e3' },
   roles: [{ id: 'engineer', icon: '👷', key: 'rEngineer' }, { id: 'manager', icon: '🧑‍💼', key: 'rManager' }, { id: 'admin', icon: '🛡️', key: 'rAdmin' }],
+  personalRoles: ['engineer'],   // engineers log in with their own name + PIN; the server locks them to their own records
   tabs(role) {
     if (role === 'engineer') return [['entry', 'tEntry', '➕'], ['mine', 'tMine', '📒']];
     if (role === 'manager') return [['dash', 'tDash', '📊'], ['approve', 'tApprove', '✅'], ['report', 'tReport', '🧾'], ['person', 'tPerson', '🔎']];
@@ -828,9 +855,16 @@ const APP = {
     rejRate: ['Rejection rate', 'نسبة الرفض'], apprLag: ['Avg approval lag', 'متوسط زمن الاعتماد'], overDailyPct: ['Records above daily limit', 'سجلات فوق الحد اليومي'],
     engOverMonthly: ['Engineer-months above limit', 'مهندس-شهر فوق الحد'], momChange: ['Change vs previous period', 'التغير عن الفترة السابقة'],
     fridayShare: ['Friday share', 'نسبة الجمعة'], pourShare: ['Night pouring share', 'نسبة الصب الليلي'], utilization: ['Avg utilization of monthly limit', 'متوسط استهلاك الحد الشهري'],
+    pinCol: ['PIN', 'الرقم السري'], pinSet: ['Set', 'متحدد'], pinNone: ['Not set', 'مش متحدد'], setPin: ['Set PIN', 'تحديد رقم سري'],
+    newPin: ['New PIN (4–8 digits)', 'الرقم السري الجديد (4–8 أرقام)'], pinBad: ['PIN must be 4–8 digits', 'الرقم السري لازم يكون من 4 لـ 8 أرقام'],
+    genPins: ['Generate missing PINs', 'توليد الأرقام السرية الناقصة'], genPinsQ: ['Create a random 6-digit PIN for every active engineer who has none?', 'إنشاء رقم سري عشوائي (6 أرقام) لكل مهندس نشط ماعندوش رقم؟'],
+    pinsTitle: ['New PINs — shown only once', 'الأرقام السرية الجديدة — بتظهر مرة واحدة بس'],
+    pinsNote: ['Copy or download them now and send each engineer their own PIN privately. They are stored encrypted and cannot be shown again (you can only reset).', 'انسخها أو نزّلها دلوقتي وابعت لكل مهندس رقمه لوحده على الخاص. الأرقام متخزنة متشفّرة ومش هتظهر تاني (تقدر تعمل Reset بس).'],
+    noNewPins: ['Every active engineer already has a PIN', 'كل المهندسين النشطين عندهم رقم سري بالفعل'], copyAll: ['Copy all', 'نسخ الكل'], copied: ['Copied', 'تم النسخ'],
+    pinSaved: ['PIN saved — send it to the engineer privately', 'اتحفظ الرقم السري — ابعته للمهندس على الخاص'], loggedAs: ['Logged in as', 'داخل باسم'],
     peakEng: ['Top engineer', 'أعلى مهندس'], busiestPkg: ['Busiest package', 'أعلى باكج'], deleteOk: ['Record deleted', 'تم حذف السجل'], h: ['h', 'س']
   },
-  initUi() { setPreset('last90'); S.ui.f = { pkg: '', disc: '', eng: '' }; S.ui.me = S.ui.me || ''; const td = D.today(); S.ui.rep = { pkg: '', m: td.getMonth(), y: td.getFullYear() }; S.ui.mine = []; },
+  initUi() { setPreset('last90'); S.ui.f = { pkg: '', disc: '', eng: '' }; S.ui.me = S.user || S.ui.me || ''; const td = D.today(); S.ui.rep = { pkg: '', m: td.getMonth(), y: td.getFullYear() }; S.ui.mine = []; },
   async load(role) {
     const r = await api({ fn: 'bootstrap' });
     return Object.assign({ engineers: [], packages: [], holidays: [], settings: {}, records: [] }, r);
@@ -908,7 +942,7 @@ APP.demoData = function () {
   const pick = a => a[Math.floor(rnd() * a.length)];
   const engineers = [['Ahmed Samir', 'Senior Civil Eng.'], ['Omar Fathy', 'Junior Civil Eng.'], ['Youssef Adel', 'Senior Survey Eng.'], ['Karim Nabil', 'Junior Electrical Eng.'],
     ['Mostafa Hany', 'Senior Mechanical Eng.'], ['Tarek Wael', 'Junior Arch Eng.'], ['Hossam Reda', 'Senior Civil Eng.'], ['Mahmoud Ezz', 'Junior Survey Eng.'], ['Sherif Lotfy', 'Senior Steel Structure Eng.'],
-    ['Amr Magdy', 'Junior Civil Eng.'], ['Ali Hamdy', 'Senior Electrical Eng.'], ['Bassem Gad', 'Senior Document Control']].map((e, i) => ({ name: e[0], discipline: e[1], empId: String(7000 + i * 37), status: i === 11 ? 'Inactive' : 'Active' }));
+    ['Amr Magdy', 'Junior Civil Eng.'], ['Ali Hamdy', 'Senior Electrical Eng.'], ['Bassem Gad', 'Senior Document Control']].map((e, i) => ({ name: e[0], discipline: e[1], empId: String(7000 + i * 37), status: i === 11 ? 'Inactive' : 'Active', hasPin: i % 5 !== 2 }));
   const packages = [['CP039', 'SPORT CLUB'], ['CP042', 'SPORT CLUB-PHASE 2'], ['CP029', 'SECTOR CENTER'], ['CP007', 'ARRIVAL FEATURES'], ['CP008', 'GRAND MOSQUE'], ['CP031', 'BUS STATION']].map(p => ({ code: p[0], name: p[1] }));
   const td = D.today(), y = td.getFullYear();
   const holidays = [];
@@ -945,6 +979,11 @@ function bindFilters(rerender) {
 }
 
 /* ---------- ENGINEER: log OT ---------- */
+/** a real engineer session is locked to the logged-in name (no picker) */
+const lockedMe = () => S.role === 'engineer' && !!S.user;
+const nameField = (id, me) => lockedMe()
+  ? `<div class="field span2"><span class="lbl">${t('loggedAs')}</span><div class="row"><b style="font-size:1.1em">👷 ${esc(me)}</b></div><input type="hidden" id="${id}" value="${esc(me)}"></div>`
+  : `<div class="field span2"><label for="${id}" class="req">${t('pickName')}</label><select class="input" id="${id}">${optionList(activeEngineers().map(e => e.name), me, t('choose'))}</select></div>`;
 APP.views.entry = function (m) {
   const d = S.data, st = d.settings, me = S.ui.me;
   const draft = S.ui.draft || { pkg: '', date: D.todayStr(), hours: '', notes: '' };
@@ -953,7 +992,7 @@ APP.views.entry = function (m) {
   <div class="grid g32">
     <form class="card" id="otForm" novalidate>
       <div class="form-grid">
-        <div class="field span2"><label for="eName" class="req">${t('pickName')}</label><select class="input" id="eName">${optionList(activeEngineers().map(e => e.name), me, t('choose'))}</select></div>
+        ${nameField('eName', me)}
         <div class="field"><label for="ePkg" class="req">${t('pkg')}</label><select class="input" id="ePkg">${optionList(d.packages.map(p => [p.code, p.code + ' — ' + p.name]), draft.pkg, t('choose'))}</select></div>
         <div class="field"><label for="eDate" class="req">${t('date')}</label><input class="input ltr" id="eDate" type="date" value="${esc(draft.date)}" max="${D.todayStr()}"></div>
         <div class="field span2"><label for="eHours" class="req">${t('hours')}</label>
@@ -983,6 +1022,7 @@ APP.views.entry = function (m) {
   $('#nChips').addEventListener('click', e => { const c = e.target.closest('[data-n]'); if (c) { $('#eNotes').value = c.dataset.n; upd(); } });
   $('#otForm').addEventListener('submit', e => { e.preventDefault(); submitOT(); });
   upd();
+  if (lockedMe() && !S.demo && !S.ui.mineLoaded) { S.ui.mineLoaded = true; loadMine().then(() => renderMeCard()); }
 };
 /** load the chosen engineer's records (engineer role gets only their own) */
 async function loadMine() {
@@ -1046,7 +1086,7 @@ APP.views.mine = function (m) {
   const list = S.ui.mine.filter(r => !mk || D.monthKey(r.date) === mk).sort((a, b) => b.date.localeCompare(a.date));
   const T = OTC.totals(list.filter(OTC.valid)), st = S.data.settings;
   m.innerHTML = pageTitle(t('tMine'), me ? esc(me) : '') + `
-  <div class="toolbar card"><div class="field wide"><label for="mName">${t('pickName')}</label><select class="input" id="mName">${optionList(activeEngineers().map(e => e.name), me, t('choose'))}</select></div>
+  <div class="toolbar card">${lockedMe() ? `<div class="field wide"><span class="lbl">${t('loggedAs')}</span><b>👷 ${esc(me)}</b></div>` : `<div class="field wide"><label for="mName">${t('pickName')}</label><select class="input" id="mName">${optionList(activeEngineers().map(e => e.name), me, t('choose'))}</select></div>`}
     <div class="field narrow"><label for="mMonth">${t('month')}</label><select class="input" id="mMonth">${optionList(months.map(k => [k, D.monthLabel(k)]), mk, t('all'))}</select></div></div>
   ${!me ? stateBox('👷', t('pickNameFirst')) : `
   <div class="kpis">
@@ -1061,7 +1101,7 @@ APP.views.mine = function (m) {
     { k: 'notes', label: t('notes'), full: true }, { k: 'status', label: t('status'), fmt: r => OTC.statusBadge(r.status) },
     { k: 'act', label: '', cls: 'act', fmt: r => canEngDelete(r) ? `<button class="btn sm sec" type="button" data-del="${esc(r.id)}">🗑 ${t('del')}</button>` : '' }
   ], list, { emptyIcon: '🌙' })}`}`;
-  $('#mName').addEventListener('change', async () => { S.ui.me = $('#mName').value; await loadMine(); APP.views.mine(m); });
+  $('#mName') && $('#mName').addEventListener('change', async () => { S.ui.me = $('#mName').value; await loadMine(); APP.views.mine(m); });
   $('#mMonth').addEventListener('change', () => { S.ui.mineMonth = $('#mMonth').value; APP.views.mine(m); });
   $$('[data-del]').forEach(b => b.addEventListener('click', () => deleteRecord(b.dataset.del, () => APP.views.mine(m))));
   if (me && !S.ui.mine.length && !S.ui.mineLoaded) { S.ui.mineLoaded = true; loadMine().then(() => APP.views.mine(m)); }
@@ -1309,8 +1349,10 @@ APP.views.master = function (m) {
   const d = S.data, up = d.holidays.filter(h => D.key(h.date) >= D.todayStr() && !/friday/i.test(h.name)).sort((a, b) => D.key(a.date).localeCompare(D.key(b.date))).slice(0, 12);
   m.innerHTML = pageTitle(t('tMaster'), t('settingsNote')) + `
   <div class="grid g2">
-    <div class="card"><h3>👷 ${t('engineers')} (${d.engineers.length}) <button class="btn sm" type="button" id="addEng">＋ ${t('addEngineer')}</button></h3>
+    <div class="card"><h3>👷 ${t('engineers')} (${d.engineers.length}) <button class="btn sm" type="button" id="addEng">＋ ${t('addEngineer')}</button> <button class="btn sm navy" type="button" id="genPins">🔑 ${t('genPins')}</button></h3>
+      <p class="hint-line">🔒 ${d.engineers.filter(e => e.hasPin).length} / ${d.engineers.filter(e => String(e.status).toLowerCase() !== 'inactive').length} ${t('pinSet')}</p>
       ${tableHTML([{ k: 'name', label: t('name'), full: true, fmt: e => `<b>${esc(e.name)}</b>` }, { k: 'discipline', label: t('discipline') }, { k: 'empId', label: t('empId'), cls: 'n' },
+        { k: 'hasPin', label: t('pinCol'), fmt: e => `${e.hasPin ? `<span class="badge b-green">✓ ${t('pinSet')}</span>` : `<span class="badge b-red">✗ ${t('pinNone')}</span>`} <button class="btn sm sec" type="button" data-pin="${esc(e.name)}">🔑 ${t('setPin')}</button>` },
         { k: 'status', label: t('status'), fmt: e => `<button class="btn sm ${String(e.status).toLowerCase() === 'inactive' ? 'sec' : 'green'}" type="button" data-tog="${esc(e.name)}">${String(e.status).toLowerCase() === 'inactive' ? t('inactive') : t('active')}</button>` }], d.engineers, { flat: true })}</div>
     <div>
       <div class="card"><h3>🏗 ${t('packages')} (${d.packages.length}) <button class="btn sm" type="button" id="addPkg">＋ ${t('addPackage')}</button></h3>
@@ -1337,6 +1379,29 @@ APP.views.master = function (m) {
     async v => { v.code = v.code.toUpperCase(); if (d.packages.some(p => p.code === v.code)) throw { code: 'server', msg: 'Duplicate code' }; await act({ fn: 'addPackage', ...v }); d.packages.push(v); }));
   $('#addHol').addEventListener('click', () => form(t('addHoliday'), [{ k: 'date', label: t('date'), type: 'date' }, { k: 'name', label: t('holName') }],
     async v => { if (!D.parse(v.date)) throw { code: 'server', msg: 'Invalid date' }; await act({ fn: 'addHoliday', ...v }); d.holidays.push(v); OTC.hol.set(D.key(v.date), v.name); }));
+  $$('[data-pin]').forEach(b => b.addEventListener('click', () => {
+    const e = d.engineers.find(x => x.name === b.dataset.pin);
+    form(t('setPin') + ' — ' + e.name, [{ k: 'pin', label: t('newPin'), type: 'tel' }], async v => {
+      if (!/^\d{4,8}$/.test(v.pin)) throw { code: 'server', msg: t('pinBad') };
+      await act({ fn: 'setPin', name: e.name, pin: v.pin }); e.hasPin = true; toast(t('pinSaved'), 'ok', 5000);
+    });
+  }));
+  $('#genPins').addEventListener('click', async () => {
+    if (!await confirmBox(t('genPinsQ'), t('genPins'))) return;
+    try {
+      const r = await act({ fn: 'generatePins' }, () => ({ pins: d.engineers.filter(e => !e.hasPin && String(e.status).toLowerCase() !== 'inactive').map(e => ({ name: e.name, discipline: e.discipline, empId: e.empId, pin: String(100000 + Math.floor(Math.random() * 900000)) })) }));
+      const pins = r.pins || [];
+      if (!pins.length) { toast(t('noNewPins'), 'ok'); return; }
+      pins.forEach(p => { const e = d.engineers.find(x => x.name === p.name); if (e) e.hasPin = true; });
+      const txt = pins.map(p => `${p.name} — PIN: ${p.pin}`).join('\n');
+      openModal(t('pinsTitle'), `<div class="confirm-box" style="background:var(--amber-bg)">⚠️ ${t('pinsNote')}</div>
+        ${tableHTML([{ k: 'name', label: t('name'), full: true, fmt: p => `<b>${esc(p.name)}</b>` }, { k: 'empId', label: t('empId'), cls: 'n' }, { k: 'pin', label: t('pinCol'), cls: 'n', fmt: p => `<b class="ltr num-f" style="font-size:1.15em;letter-spacing:2px">${esc(p.pin)}</b>` }], pins, { flat: true })}`,
+        `<button class="btn sec" type="button" id="pinCopy">📋 ${t('copyAll')}</button><button class="btn sec" type="button" id="pinCsv">⬇ CSV</button><button class="btn" type="button" data-close>${t('close') || 'OK'}</button>`);
+      $('#pinCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(txt); toast(t('copied'), 'ok'); } catch (e) { toast(errMsg(e), 'err'); } });
+      $('#pinCsv').addEventListener('click', () => downloadCsv([['NAME', 'DISCIPLINE', 'EMPLOYER ID', 'PIN'], ...pins.map(p => [p.name, p.discipline, p.empId, p.pin])], `OT_PINs_${D.todayStr()}.csv`));
+      APP.views.master(m);
+    } catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
+  });
   $$('[data-tog]').forEach(b => b.addEventListener('click', async () => {
     const e = d.engineers.find(x => x.name === b.dataset.tog), ns = String(e.status).toLowerCase() === 'inactive' ? 'Active' : 'Inactive';
     try { await act({ fn: 'setEngineerStatus', name: e.name, status: ns }); e.status = ns; toast(t('saved'), 'ok'); APP.views.master(m); } catch (er) { if (!er.handled) toast(errMsg(er), 'err'); }
