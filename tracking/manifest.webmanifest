@@ -2,7 +2,7 @@
  "name": "Site Control Pro",
  "short_name": "Site Control",
  "description": "Site progress, cubes, NCR, CPM/Gantt",
- "id": "./",
+ "id": "/noor-apps/tracking/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
