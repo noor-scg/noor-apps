@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WIR Control</title>
+<meta name="theme-color" content="#1F3864">
+<meta name="application-name" content="WIR Tracker">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WIR Tracker">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+/* =====================================================================
+   STYLES
+   ===================================================================== */
+:root{
+  --navy:#0B1F3A; --navy2:#1F3864; --orange:#F28C28; --orange-d:#d9761a;
+  --bg:#E7EBF0; --card:#fff; --ink:#14233a; --muted:#5f6d80; --line:#d8dee7;
+  --green:#1E9E5A; --green-bg:#e3f5eb; --red:#D64545; --red-bg:#fbe7e7;
+  --amber:#C98A00; --amber-bg:#fff4d6; --radius:14px;
+  --shadow:0 2px 6px rgba(11,31,58,.06),0 8px 24px rgba(11,31,58,.08);
+  --font: 'Cairo', 'Inter', system-ui, sans-serif;
+}
+html[lang="en"]{ --font:'Inter','Cairo',system-ui,sans-serif; }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;border-radius:6px}
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ltr{direction:ltr;unicode-bidi:embed}
+.mono{font-family:'Inter',ui-monospace,monospace;font-size:.86em;letter-spacing:.01em}
+
+/* ---------- Buttons & inputs ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;background:var(--orange);color:#fff;font-weight:700;cursor:pointer;transition:background .15s,transform .08s,box-shadow .15s;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--orange-d)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.sec{background:#fff;color:var(--navy);border-color:var(--line)}
+.btn.sec:hover{background:#f3f5f8}
+.btn.ghost{background:transparent;color:inherit;border-color:rgba(255,255,255,.25)}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.btn.navy{background:var(--navy2)}
+.btn.navy:hover{background:var(--navy)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:.9em}
+.btn.block{width:100%}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-weight:600;font-size:.88em;color:var(--muted)}
+.input,select.input,textarea.input{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(242,140,40,.18);outline:none}
+textarea.input{min-height:90px;resize:vertical}
+.req::after{content:" *";color:var(--red)}
+
+/* ---------- Login ---------- */
+#login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
+  background-color:var(--navy);
+  background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px),radial-gradient(circle at 20% 10%,#183a66 0,transparent 55%);
+  background-size:80px 80px,80px 80px,16px 16px,16px 16px,100% 100%}
+.login-card{width:100%;max-width:420px;background:#fff;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.login-head{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;padding:26px 24px 22px;text-align:center;position:relative}
+.login-head img{width:72px;height:72px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.login-head h1{margin:12px 0 2px;font-size:1.5em;letter-spacing:.02em}
+.login-head p{margin:0;opacity:.8;font-size:.92em}
+.login-head .lang-btn{position:absolute;top:12px;inset-inline-end:12px}
+.login-body{padding:22px 22px 18px;display:flex;flex-direction:column;gap:16px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#eef1f5;padding:5px;border-radius:12px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:9px;cursor:pointer;font-weight:700;color:var(--muted);transition:all .15s;text-align:center;font-size:.92em}
+.seg input:checked+label{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg input:focus-visible+label{outline:3px solid var(--orange)}
+.pw-wrap{position:relative}
+.pw-wrap .input{padding-inline-end:52px}
+.pw-toggle{position:absolute;top:0;inset-inline-end:0;height:44px;width:48px;border:0;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.shake{animation:shake .45s}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+.login-msg{min-height:22px;color:var(--red);font-weight:600;font-size:.92em;text-align:center}
+.login-foot{display:flex;justify-content:space-between;gap:10px;padding:0 22px 20px;flex-wrap:wrap}
+.linkbtn{background:none;border:0;color:var(--navy2);font-weight:700;cursor:pointer;padding:8px 4px;min-height:40px}
+.demo-btn{border:2px dashed var(--orange);background:#fff8f0;color:var(--orange-d)}
+.demo-btn:hover{background:#ffeedd}
+.settings-box{background:#f5f7fa;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.settings-box small{color:var(--muted)}
+
+/* ---------- Header ---------- */
+header.top{position:sticky;top:0;z-index:40;background:var(--navy);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);padding-top:env(safe-area-inset-top)}
+.top-row{display:flex;align-items:center;gap:12px;padding:10px 16px;max-width:1400px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:38px;height:38px;border-radius:10px}
+.brand b{font-size:1.1em;letter-spacing:.02em;white-space:nowrap}
+.brand small{display:block;opacity:.7;font-size:.75em;line-height:1.1}
+.top-actions{margin-inline-start:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.upd{font-size:.78em;opacity:.8;white-space:nowrap}
+nav.tabs{display:flex;gap:4px;padding:0 12px 8px;max-width:1400px;margin:0 auto;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:0;color:rgba(255,255,255,.75);padding:8px 14px;min-height:40px;border-radius:9px;cursor:pointer;font-weight:700;transition:all .15s}
+nav.tabs button:hover{background:rgba(255,255,255,.08);color:#fff}
+nav.tabs button[aria-current="page"]{background:var(--orange);color:#fff}
+.role-pill{background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px;font-size:.78em;font-weight:700}
+.demo-ribbon{position:fixed;top:18px;inset-inline-start:-44px;transform:rotate(-45deg);z-index:100;background:var(--orange);color:#fff;font-weight:800;letter-spacing:.2em;padding:4px 50px;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;font-family:Inter,sans-serif;font-size:.85em}
+html[dir="ltr"] .demo-ribbon{transform:rotate(-45deg)}
+html[dir="rtl"] .demo-ribbon{transform:rotate(45deg)}
+.demo-bar{background:var(--orange);color:#fff;text-align:center;font-weight:700;font-size:.85em;padding:4px 10px}
+
+/* ---------- Layout ---------- */
+main{max-width:1400px;margin:0 auto;padding:18px 16px 60px}
+.page-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.page-title h2{margin:0;font-size:1.35em}
+.page-title .sub{color:var(--muted);font-size:.9em}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;transition:box-shadow .2s}
+.card h3{margin:0 0 12px;font-size:1.02em;color:var(--navy)}
+.grid{display:grid;gap:14px}
+.grid>*{min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-bottom:14px}
+.kpi{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;border-top:4px solid var(--navy2);position:relative;min-width:0}
+.kpi .lbl{color:var(--muted);font-weight:600;font-size:.84em}
+.kpi .val{font-size:1.9em;font-weight:800;line-height:1.2;font-family:Inter,sans-serif;color:var(--navy)}
+.kpi .hint{font-size:.78em;color:var(--muted);overflow-wrap:anywhere}
+.kpi.big .val{font-size:2.5em}
+.kpi.green{border-top-color:var(--green)} .kpi.green .val{color:var(--green)}
+.kpi.red{border-top-color:var(--red)} .kpi.red .val{color:var(--red)}
+.kpi.amber{border-top-color:var(--amber)} .kpi.amber .val{color:var(--amber)}
+.kpi.orange{border-top-color:var(--orange)}
+.kpi .formula{margin-top:6px;font-size:.74em;color:#7b8796;border-top:1px dashed var(--line);padding-top:6px;direction:ltr;text-align:start;font-family:Inter,sans-serif}
+html[dir="rtl"] .kpi .formula{text-align:right}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.toolbar .field{flex:1 1 150px}
+.toolbar .field.wide{flex:2 1 220px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-weight:600;font-size:.88em}
+.chip[aria-pressed="true"]{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.count-line{color:var(--muted);font-size:.9em;margin:0 0 10px}
+
+/* ---------- Tables (become cards on phones) ---------- */
+.tbl-wrap{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+table.rtable{width:100%;border-collapse:collapse}
+.rtable th,.rtable td{padding:10px 12px;text-align:start;border-bottom:1px solid #edf0f4;vertical-align:middle}
+.rtable th{background:#f3f5f9;font-size:.8em;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;position:sticky;top:0}
+.rtable tbody tr{transition:background .12s}
+.rtable tbody tr:hover{background:#fafbfd}
+.rtable tfoot td{font-weight:800;background:#f3f5f9}
+.rtable td.num,.rtable th.num{text-align:center;font-family:Inter,sans-serif}
+.desc-cell{max-width:340px}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:760px){
+  .rtable.cards thead{display:none}
+  .rtable.cards,.rtable.cards tbody,.rtable.cards tr,.rtable.cards td,.rtable.cards tfoot{display:block;width:100%}
+  .tbl-wrap.cards{background:transparent;box-shadow:none}
+  .rtable.cards tr{background:#fff;border-radius:12px;box-shadow:var(--shadow);margin-bottom:10px;padding:8px 14px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+  .rtable.cards td.full,.rtable.cards td.act{grid-column:1/-1}
+  .rtable.cards td{font-size:.93em}
+  .rtable.cards td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:6px 0;text-align:end}
+  .rtable.cards td::before{content:attr(data-label);font-weight:700;color:var(--muted);font-size:.82em;text-align:start;flex-shrink:0}
+  .rtable.cards td.full{display:block;text-align:start}
+  .rtable.cards td.full::before{display:block;margin-bottom:2px}
+  .rtable.cards td.num{text-align:end}
+  .rtable.cards td.act{padding-top:10px}
+  .rtable.cards td.act::before{display:none}
+  .rtable.cards td.act .btn{width:100%}
+  .desc-cell{max-width:none}
+  .g2,.g3{grid-template-columns:1fr}
+  .kpi .val{font-size:1.6em}
+  .kpi.big .val{font-size:2em}
+  .brand small{display:none}
+  .upd{display:none}
+  .lbl-refresh{display:none}
+}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:.78em;font-weight:800;white-space:nowrap}
+.b-out{background:var(--red-bg);color:var(--red)}
+.b-rep{background:var(--green-bg);color:var(--green)}
+.b-amb{background:var(--amber-bg);color:#8a5d00}
+.days{font-weight:800;font-family:Inter,sans-serif;padding:3px 10px;border-radius:8px;background:#eef1f5;display:inline-block;min-width:44px;text-align:center}
+.days.amber{background:var(--amber-bg);color:#8a5d00}
+.days.red{background:var(--red-bg);color:var(--red)}
+.code{font-family:Inter,ui-monospace,monospace;font-weight:700;font-size:.84em;direction:ltr;unicode-bidi:embed;word-break:break-all;color:var(--navy2)}
+
+/* ---------- Skeleton ---------- */
+.skel{background:linear-gradient(90deg,#e4e8ee 25%,#f1f3f6 37%,#e4e8ee 63%);background-size:400% 100%;animation:sk 1.3s ease infinite;border-radius:10px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.skel-row{height:64px;margin-bottom:10px}
+.skel-kpi{height:96px}
+
+/* ---------- Empty / error states ---------- */
+.state{text-align:center;padding:40px 16px;color:var(--muted)}
+.state .ico{font-size:2.4em}
+.state h3{color:var(--ink);margin:8px 0 4px}
+
+/* ---------- Modal / bottom sheet ---------- */
+.overlay{position:fixed;inset:0;background:rgba(8,18,35,.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .2s;backdrop-filter:blur(2px)}
+.overlay.show{opacity:1}
+.modal{background:#fff;border-radius:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4);transform:translateY(20px);transition:transform .22s}
+.overlay.show .modal{transform:none}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.modal-head h3{margin:0;font-size:1.08em;color:var(--navy)}
+.modal-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px 18px;flex-wrap:wrap}
+.xbtn{border:0;background:#eef1f5;width:40px;height:40px;border-radius:10px;cursor:pointer;font-size:1.2em}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;background:#f5f7fa;border-radius:12px;padding:12px 14px;font-size:.9em}
+.detail-grid div span{display:block;color:var(--muted);font-size:.8em;font-weight:700}
+.detail-grid .span2{grid-column:1/-1}
+.detail-grid span.days{display:inline-block;color:inherit;font-size:.9em}
+@media (max-width:600px){
+  .overlay{align-items:flex-end;padding:0}
+  .modal{border-radius:20px 20px 0 0;max-height:94vh;transform:translateY(100%)}
+  .modal-foot .btn{flex:1}
+  .modal-foot{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+}
+.confirm-box{background:#fff8f0;border:1px solid #f6d3ad;border-radius:12px;padding:14px;font-weight:600}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none}
+.toast{background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3);font-weight:600;animation:tin .25s ease;pointer-events:auto;display:flex;gap:10px;align-items:center}
+.toast.ok{background:var(--green)} .toast.err{background:var(--red)} .toast.warn{background:#a86f00}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ---------- Progress ---------- */
+.progress{height:12px;background:#e6eaf0;border-radius:999px;overflow:hidden}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--orange),#f7b36b);width:0;transition:width .25s}
+.res-list{max-height:240px;overflow:auto;font-size:.88em;display:flex;flex-direction:column;gap:4px}
+.res-list div{padding:6px 10px;border-radius:8px}
+.res-ok{background:var(--green-bg);color:#0f6b3b}
+.res-err{background:var(--red-bg);color:#9c2626}
+
+/* ---------- Charts / heat map ---------- */
+.chart-box{position:relative;height:290px}
+.heat td.hc{text-align:center;font-weight:800;font-family:Inter,sans-serif;min-width:46px}
+.aging{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.aging div{border-radius:12px;padding:12px;text-align:center;color:#fff}
+.aging b{display:block;font-size:1.6em;font-family:Inter,sans-serif}
+.aging small{font-weight:700;opacity:.95}
+.subtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.subtabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;min-height:40px;font-weight:700;cursor:pointer}
+.subtabs button[aria-selected="true"]{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.arrow-up{color:var(--green);font-weight:800}
+.arrow-dn{color:var(--red);font-weight:800}
+.arrow-eq{color:var(--muted);font-weight:800}
+.report{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.report h2{margin:0;color:var(--navy)}
+.report .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:3px solid var(--orange);padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap}
+.report .rhead img{width:52px;height:52px;border-radius:12px}
+.report h4{margin:20px 0 8px;color:var(--navy2)}
+.report ul.obs{margin:0;padding-inline-start:20px}
+.report ul.obs li{margin-bottom:6px}
+.cmp-tbl td,.cmp-tbl th{padding:8px 10px}
+.print-only{display:none}
+
+/* ---------- Print ---------- */
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:11.5pt}
+  header.top,nav.tabs,.no-print,#toasts,.demo-ribbon,.overlay,.toolbar,.subtabs.no-print{display:none!important}
+  main{padding:0;max-width:none}
+  .card,.kpi,.tbl-wrap,.report{box-shadow:none;border:1px solid #ccd3dc}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .rtable.cards thead{display:table-header-group}
+  .rtable.cards,.rtable.cards tbody{display:table-row-group}
+  .rtable.cards{display:table}
+  .rtable.cards tr{display:table-row;box-shadow:none}
+  .rtable.cards td{display:table-cell}
+  .rtable.cards td::before{display:none}
+  .print-only{display:block}
+  tr,.kpi{page-break-inside:avoid}
+  .chart-box{height:240px}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WIR Control">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<a href="#main" class="sr-only">Skip to content</a>
+<div id="ribbon" class="demo-ribbon hidden" aria-hidden="true">DEMO</div>
+
+<!-- ======================= LOGIN ======================= -->
+<section id="login" aria-labelledby="loginTitle">
+  <div class="login-card" id="loginCard">
+    <div class="login-head">
+      <button class="btn ghost sm lang-btn" type="button" data-action="lang" aria-label="Language">EN</button>
+      <img class="app-icon" alt="WIR Tracker" width="72" height="72">
+      <h1 id="loginTitle">WIR Control</h1>
+      <p data-t="tagline"></p>
+    </div>
+    <form class="login-body" id="loginForm" novalidate>
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="field" style="margin-bottom:6px"><label data-t="role" style="font-weight:600;font-size:.88em;color:var(--muted)"></label></legend>
+        <div class="seg" role="radiogroup">
+          <input type="radio" name="role" id="r-eng" value="engineer" checked><label for="r-eng" data-t="engineer"></label>
+          <input type="radio" name="role" id="r-man" value="manager"><label for="r-man" data-t="manager"></label>
+          <input type="radio" name="role" id="r-adm" value="admin"><label for="r-adm" data-t="admin"></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="pw" data-t="password"></label>
+        <div class="pw-wrap">
+          <input class="input" id="pw" type="password" autocomplete="current-password" required>
+          <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password" aria-pressed="false">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="login-msg" id="loginMsg" role="alert" aria-live="assertive"></div>
+      <button class="btn block" type="submit" id="loginBtn" data-t="login"></button>
+      <button class="btn block demo-btn" type="button" id="demoBtn" data-t="tryDemo"></button>
+      <div id="settingsBox" class="settings-box hidden">
+        <div class="field">
+          <label for="apiUrlInput" data-t="apiUrl"></label>
+          <input class="input ltr" id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+        </div>
+        <small data-t="apiUrlHelp"></small>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm navy" type="button" id="saveUrlBtn" data-t="save"></button>
+          <button class="btn sm sec" type="button" id="clearUrlBtn" data-t="clear"></button>
+        </div>
+      </div>
+    </form>
+    <div class="login-foot">
+      <button class="linkbtn" type="button" id="settingsBtn" aria-expanded="false" aria-controls="settingsBox">⚙ <span data-t="settings"></span></button>
+      <span class="upd" style="color:var(--muted);align-self:center" id="urlState"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= APP SHELL ======================= -->
+<div id="shell" class="hidden">
+  <header class="top">
+    <div id="demoBar" class="demo-bar hidden" data-t="demoBar"></div>
+    <div class="top-row">
+      <div class="brand">
+        <img class="app-icon" alt="" width="38" height="38">
+        <div><b>WIR Control</b><small id="roleLabel"></small></div>
+      </div>
+      <div class="top-actions">
+        <span class="upd" id="lastUpd" aria-live="polite"></span>
+        <button class="btn ghost sm" type="button" data-action="refresh" aria-label="Refresh"><span aria-hidden="true">⟳</span><span class="lbl-refresh" data-t="refresh"></span></button>
+        <button class="btn ghost sm" type="button" data-action="lang" aria-label="Language">EN</button>
+        <button class="btn ghost sm" type="button" data-action="logout" data-t="logout"></button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Main"></nav>
+  </header>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1) APP ICON  — replace ICON_SVG to change the icon everywhere
+      (favicon, apple-touch-icon 180, manifest icons 192/512, login logo)
+   ===================================================================== */
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1F3864"/>
+  <path d="M136 262a120 120 0 0 1 240 0z" fill="#fff"/>
+  <rect x="242" y="134" width="28" height="128" rx="8" fill="#1F3864"/>
+  <rect x="96" y="258" width="320" height="34" rx="17" fill="#fff"/>
+  <rect x="150" y="310" width="212" height="10" rx="5" fill="#F28C28"/>
+  <text x="256" y="440" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="128" fill="#fff" letter-spacing="4">WIR</text>
+</svg>`;
+const ICON_SVG_URI = 'data:image/svg+xml;base64,' + btoa(ICON_SVG);
+
+/** Render the SVG icon to a PNG data URI at a given size (for iOS/Android). */
+function iconPng(size) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      c.getContext('2d').drawImage(img, 0, 0, size, size);
+      try { resolve(c.toDataURL('image/png')); } catch (e) { resolve(ICON_SVG_URI); }
+    };
+    img.onerror = () => resolve(ICON_SVG_URI);
+    img.src = ICON_SVG_URI;
+  });
+}
+/** Inject favicon, apple-touch-icon and an inline (Blob) web-app manifest. */
+async function installIcons() {
+  document.querySelectorAll('img.app-icon').forEach(i => i.src = ICON_SVG_URI);
+  if (document.querySelector('link[rel="manifest"]')) return;     // hosted package ships real files
+  const addLink = (rel, href, extra = {}) => {
+    const l = document.createElement('link'); l.rel = rel; l.href = href;
+    Object.entries(extra).forEach(([k, v]) => l.setAttribute(k, v));
+    document.head.appendChild(l);
+  };
+  addLink('icon', ICON_SVG_URI, { type: 'image/svg+xml' });
+  const [p180, p192, p512] = await Promise.all([iconPng(180), iconPng(192), iconPng(512)]);
+  addLink('apple-touch-icon', p180, { sizes: '180x180' });
+  addLink('icon', p192, { type: 'image/png', sizes: '192x192' });
+  const manifest = {
+    name: 'WIR Tracker', short_name: 'WIR Tracker', display: 'standalone',
+    start_url: location.href.split('#')[0], scope: location.href.split('#')[0].replace(/[^/]*$/, ''),
+    theme_color: '#1F3864', background_color: '#ffffff',
+    icons: [
+      { src: p192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: p512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  addLink('manifest', URL.createObjectURL(blob));
+}
+
+/* =====================================================================
+   2) CONFIG
+   ===================================================================== */
+const API_URL = "https://script.google.com/macros/s/AKfycbxlWNsYwfBxItNtk-dMGBn3C0YL3tAtkKJSjEBZYPdsuWWSKhIOk91S65WT5jwIhsj7JA/exec";
+const IDLE_MINUTES = 20;
+const ACTIONS = ['Approved', 'Approved with Comments', 'Revise & Resubmit', 'Rejected', 'Cancelled'];
+const WEEK_START = 6; // 6 = Saturday (site week). Change to 0 for Sunday, 1 for Monday.
+
+/* Only the API URL and the language are ever stored in localStorage. */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+function apiUrl() {
+  if (API_URL && API_URL.indexOf('PUT_WEB_APP_URL_HERE') < 0) return API_URL;
+  return store.get('wir_api_url') || '';
+}
+
+/* =====================================================================
+   3) TRANSLATIONS  [English, Arabic]
+   ===================================================================== */
+const L = {
+  tagline: ['Work Inspection Requests', 'طلبات فحص الأعمال'],
+  role: ['Role', 'الصلاحية'], engineer: ['Engineer', 'مهندس'], manager: ['Manager', 'مدير'], admin: ['Admin', 'مسؤول'],
+  password: ['Password', 'كلمة المرور'], login: ['Log in', 'تسجيل الدخول'], tryDemo: ['▶ Try demo (fake data)', '▶ تجربة العرض (بيانات وهمية)'],
+  settings: ['Settings', 'الإعدادات'], apiUrl: ['Web app URL (Apps Script /exec)', 'رابط تطبيق الويب (Apps Script /exec)'],
+  apiUrlHelp: ['Paste once on this device. Saved locally; contains no password.', 'الصقه مرة واحدة على هذا الجهاز. يُحفظ محلياً ولا يحتوي على كلمة مرور.'],
+  save: ['Save', 'حفظ'], clear: ['Clear', 'مسح'], urlSaved: ['URL saved', 'تم حفظ الرابط'], urlBad: ['URL must start with https://script.google.com/', 'يجب أن يبدأ الرابط بـ https://script.google.com/'],
+  urlOk: ['Server: connected URL set', 'الخادم: الرابط مضبوط'], urlMissing: ['Server URL not set', 'رابط الخادم غير مضبوط'],
+  demoBar: ['DEMO MODE — fake data, nothing is sent to the server', 'وضع العرض — بيانات وهمية، لا يُرسل شيء للخادم'],
+  refresh: ['Refresh', 'تحديث'], logout: ['Log out', 'خروج'], updated: ['Updated', 'آخر تحديث'],
+  enterPw: ['Enter the password', 'أدخل كلمة المرور'], wrongPw: ['Wrong password', 'كلمة مرور خاطئة'],
+  tooMany: ['Too many wrong attempts. Try again in 10 minutes.', 'محاولات خاطئة كثيرة. حاول بعد 10 دقائق.'],
+  offline: ['You are offline. Check the connection and retry.', 'لا يوجد اتصال بالإنترنت. تحقق من الاتصال وأعد المحاولة.'],
+  network: ['Cannot reach the server. Check the URL / connection.', 'تعذر الوصول إلى الخادم. تحقق من الرابط أو الاتصال.'],
+  timeout: ['The server took too long. Please retry.', 'الخادم استغرق وقتاً طويلاً. أعد المحاولة.'],
+  badresp: ['Unexpected server response. Check the deployment.', 'رد غير متوقع من الخادم. تحقق من النشر.'],
+  serverErr: ['Server error', 'خطأ في الخادم'], nourl: ['Set the Web app URL in Settings first.', 'اضبط رابط تطبيق الويب من الإعدادات أولاً.'],
+  expired: ['Session expired. Please log in again.', 'انتهت الجلسة. سجّل الدخول مرة أخرى.'],
+  idleOut: ['Logged out after 20 minutes of inactivity.', 'تم تسجيل الخروج بعد 20 دقيقة من عدم النشاط.'],
+  notAllowed: ['Not allowed for this role', 'غير مسموح لهذه الصلاحية'],
+  retry: ['Retry', 'إعادة المحاولة'], loadFail: ['Could not load data', 'تعذر تحميل البيانات'],
+  // nav
+  navRequests: ['Outstanding', 'المعلّقة'], navBatch: ['Batch mode', 'إدخال جماعي'], navSummary: ['Daily summary', 'الملخص اليومي'],
+  navDash: ['Dashboard', 'لوحة المؤشرات'], navKpi: ['KPIs', 'مؤشرات الأداء'], navReports: ['Reports', 'التقارير'],
+  // engineer
+  outstandingReq: ['Outstanding requests', 'الطلبات المعلّقة'], package: ['Package', 'الحزمة'], building: ['Building', 'المبنى'],
+  discipline: ['Discipline', 'التخصص'], search: ['Search code / description', 'بحث بالكود أو الوصف'], all: ['All', 'الكل'],
+  sort: ['Sort', 'الترتيب'], oldest: ['Oldest first', 'الأقدم أولاً'], newest: ['Newest first', 'الأحدث أولاً'], byCode: ['By code', 'حسب الكود'],
+  code: ['Code', 'الكود'], inDate: ['IN date', 'تاريخ الورود'], outDate: ['OUT date', 'تاريخ الرد'], rev: ['Rev', 'المراجعة'],
+  description: ['Description', 'الوصف'], waiting: ['Days waiting', 'أيام الانتظار'], action: ['Action', 'الإجراء'],
+  shown: ['{n} of {t} shown', 'عرض {n} من {t}'], noOutstanding: ['No outstanding requests 🎉', 'لا توجد طلبات معلّقة 🎉'],
+  noMatch: ['No requests match the filters', 'لا توجد طلبات مطابقة للفلاتر'],
+  submitAction: ['Submit action', 'إرسال الإجراء'], engName: ['Engineer name', 'اسم المهندس'], choose: ['— choose —', '— اختر —'],
+  date: ['Date', 'التاريخ'], comments: ['Comments (optional)', 'ملاحظات (اختياري)'], cancel: ['Cancel', 'إلغاء'], next: ['Next', 'التالي'],
+  back: ['Back', 'رجوع'], confirm: ['Confirm & submit', 'تأكيد وإرسال'], confirmQ: ['Submit action for {c} as {n}?', 'إرسال الإجراء للطلب {c} باسم {n}؟'],
+  required: ['Please fill the required fields', 'يرجى تعبئة الحقول المطلوبة'], sent: ['Action submitted for {c}', 'تم إرسال الإجراء للطلب {c}'],
+  sending: ['Sending…', 'جارٍ الإرسال…'], close: ['Close', 'إغلاق'], badDate: ['Invalid date', 'تاريخ غير صالح'],
+  // batch
+  batchTitle: ['Batch mode — end of day', 'الإدخال الجماعي — نهاية اليوم'],
+  batchHelp: ['Pick your name once, choose an action for each request you handled, then press Submit all.', 'اختر اسمك مرة واحدة، ثم اختر إجراءً لكل طلب تعاملت معه، ثم اضغط إرسال الكل.'],
+  submitAll: ['Submit all ({n})', 'إرسال الكل ({n})'], noneSelected: ['Choose an action for at least one row', 'اختر إجراءً لصف واحد على الأقل'],
+  batchConfirm: ['Submit {n} actions as {e}?', 'إرسال {n} إجراء باسم {e}؟'], progress: ['Progress', 'التقدم'],
+  batchDone: ['Done: {ok} succeeded, {bad} failed', 'تم: {ok} نجح، {bad} فشل'], skip: ['— skip —', '— تخطي —'],
+  // summary
+  dailySummary: ['Daily summary', 'الملخص اليومي'], inToday: ['IR IN (day)', 'الوارد (اليوم)'], outToday: ['IR OUT (day)', 'الصادر (اليوم)'],
+  outstandingNow: ['Outstanding now', 'المعلّق حالياً'], overdue: ['Overdue (>7 days)', 'متأخر (>7 أيام)'],
+  byPackage: ['No. of IR by Package', 'عدد الطلبات حسب الحزمة'], byBuilding: ['By Building', 'حسب المبنى'], byDiscipline: ['By Discipline', 'حسب التخصص'],
+  IN: ['IN', 'وارد'], OUT: ['OUT', 'صادر'], Outstanding: ['Outstanding', 'معلّق'], total: ['Total', 'الإجمالي'],
+  copyText: ['Copy summary as text', 'نسخ الملخص كنص'], print: ['Print / Save PDF', 'طباعة / حفظ PDF'], copied: ['Copied to clipboard', 'تم النسخ'],
+  copyFail: ['Copy failed — select the text manually', 'فشل النسخ — حدد النص يدوياً'], downloadCsv: ['Download CSV', 'تنزيل CSV'],
+  // dashboard
+  from: ['From', 'من'], to: ['To', 'إلى'], today: ['Today', 'اليوم'], thisWeek: ['This week', 'هذا الأسبوع'], thisMonth: ['This month', 'هذا الشهر'],
+  lastMonth: ['Last month', 'الشهر الماضي'], last30: ['Last 30 days', 'آخر 30 يوم'],
+  totalIn: ['Total IN', 'إجمالي الوارد'], totalOut: ['Total OUT', 'إجمالي الصادر'], avgReply: ['Avg reply days', 'متوسط أيام الرد'],
+  replyRate: ['Reply rate', 'نسبة الرد'], oldestOut: ['Oldest outstanding', 'أقدم طلب معلّق'], trend: ['IN vs OUT per day', 'الوارد مقابل الصادر يومياً'],
+  pkgChart: ['By package (IN / OUT / Outstanding)', 'حسب الحزمة (وارد / صادر / معلّق)'], discChart: ['IN by discipline', 'الوارد حسب التخصص'],
+  heat: ['Outstanding heat map — Package × Building', 'خريطة المعلّق — الحزمة × المبنى'], aging: ['Aging of outstanding (days)', 'أعمار الطلبات المعلّقة (أيام)'],
+  slowest: ['Top slowest requests', 'أبطأ الطلبات'], perEng: ['Per engineer', 'حسب المهندس'], actionsCount: ['Actions', 'عدد الإجراءات'],
+  days: ['days', 'يوم'], status: ['Status', 'الحالة'], REPLIED: ['REPLIED', 'تم الرد'], OUTSTANDING: ['OUTSTANDING', 'معلّق'],
+  noData: ['No data for this period', 'لا توجد بيانات لهذه الفترة'], noEngData: ['No engineer actions in this period', 'لا توجد إجراءات للمهندسين في هذه الفترة'],
+  // KPIs
+  kpiTitle: ['Key performance indicators', 'مؤشرات الأداء الرئيسية'], median: ['Median turnaround', 'الوسيط لمدة الرد'],
+  avgTurn: ['Avg turnaround', 'متوسط مدة الرد'], within3: ['Replied ≤ 3 days', 'الرد خلال ≤ 3 أيام'], within7: ['Replied ≤ 7 days', 'الرد خلال ≤ 7 أيام'],
+  fta: ['First-time approval rate', 'نسبة الاعتماد من أول مرة'], rrr: ['Reject / resubmit rate', 'نسبة الرفض / إعادة التقديم'],
+  thrDay: ['Throughput / day', 'الإنتاجية / يوم'], intakeDay: ['Intake / day', 'الوارد / يوم'], backlogChg: ['Backlog change', 'تغير الرصيد المعلّق'],
+  overduePct: ['Overdue share', 'نسبة المتأخر'], avgAge: ['Avg age of outstanding', 'متوسط عمر المعلّق'], busiestB: ['Busiest building', 'أكثر مبنى نشاطاً'],
+  busiestP: ['Busiest package', 'أكثر حزمة نشاطاً'], cancelRate: ['Cancelled rate', 'نسبة الإلغاء'], activeEng: ['Active engineers', 'المهندسون النشطون'],
+  workload: ['Avg workload / engineer', 'متوسط العبء / مهندس'], backlogTrend: ['Backlog trend (outstanding at end of day)', 'اتجاه الرصيد المعلّق (نهاية كل يوم)'],
+  rrrByPkg: ['Reject / resubmit rate by package', 'نسبة الرفض / إعادة التقديم حسب الحزمة'], rrrByDisc: ['Reject / resubmit rate by discipline', 'نسبة الرفض / إعادة التقديم حسب التخصص'],
+  workloadEng: ['Workload per engineer', 'العبء لكل مهندس'], replied: ['Replied', 'تم الرد'], rate: ['Rate', 'النسبة'],
+  // reports
+  weekly: ['Weekly report', 'التقرير الأسبوعي'], monthly: ['Monthly report', 'التقرير الشهري'], pickWeek: ['Any day in the week', 'أي يوم في الأسبوع'],
+  month: ['Month', 'الشهر'], year: ['Year', 'السنة'], generate: ['Generate', 'إنشاء'], period: ['Period', 'الفترة'], prevPeriod: ['Previous', 'السابقة'],
+  change: ['Change', 'التغير'], headline: ['Headline numbers', 'الأرقام الرئيسية'], observations: ['Key observations', 'ملاحظات رئيسية'],
+  outList: ['Outstanding list (oldest first)', 'قائمة المعلّق (الأقدم أولاً)'], outAtEnd: ['Outstanding at period end', 'المعلّق في نهاية الفترة'],
+  reportFor: ['WIR report', 'تقرير طلبات الفحص'], generated: ['Generated', 'أُنشئ في'], metric: ['Metric', 'المؤشر'],
+  ftaShort: ['First-time approval', 'الاعتماد من أول مرة'], none: ['None', 'لا يوجد'], more: ['+{n} more', '+{n} أخرى'],
+  // observations
+  obsIn: ['Intake {dir} by {p}% vs the previous period ({a} → {b}).', 'الوارد {dir} بنسبة {p}% مقارنة بالفترة السابقة ({a} ← {b}).'],
+  up: ['rose', 'ارتفع'], down: ['fell', 'انخفض'], obsInSame: ['Intake was unchanged vs the previous period ({a}).', 'الوارد لم يتغير مقارنة بالفترة السابقة ({a}).'],
+  obsBalance: ['More requests were replied than received — backlog is shrinking.', 'عدد الردود أكبر من الوارد — الرصيد المعلّق يتناقص.'],
+  obsGrow: ['More requests arrived than were replied — backlog grew by {n}.', 'الوارد أكبر من الردود — زاد الرصيد المعلّق بمقدار {n}.'],
+  obsBusy: ['Busiest package: {p} with {n} new requests.', 'أكثر الحزم نشاطاً: {p} بعدد {n} طلبات جديدة.'],
+  obsSlow: ['Slowest discipline to reply: {d} (avg {n} days).', 'أبطأ تخصص في الرد: {d} (متوسط {n} يوم).'],
+  obsOver: ['{n} requests are overdue (>7 days); the oldest is {c} ({d} days).', '{n} طلبات متأخرة (>7 أيام)، أقدمها {c} ({d} يوم).'],
+  obsNoOver: ['No overdue requests at period end. 👍', 'لا توجد طلبات متأخرة في نهاية الفترة. 👍'],
+  obsFta: ['First-time approval rate was {p}%.', 'نسبة الاعتماد من أول مرة بلغت {p}%.'],
+  obsAvg: ['Average reply time was {n} days.', 'متوسط زمن الرد {n} يوم.']
+};
+let LANG = store.get('wir_lang') === 'en' ? 'en' : 'ar';
+function t(k, vars) {
+  let s = L[k] ? L[k][LANG === 'ar' ? 1 : 0] : k;
+  if (vars) Object.keys(vars).forEach(v => { s = s.split('{' + v + '}').join(vars[v]); });
+  return s;
+}
+const AR_ACTIONS = { 'Approved': 'معتمد', 'Approved with Comments': 'معتمد بملاحظات', 'Revise & Resubmit': 'تعديل وإعادة تقديم', 'Rejected': 'مرفوض', 'Cancelled': 'ملغى' };
+const actLabel = a => (LANG === 'ar' && AR_ACTIONS[a]) ? AR_ACTIONS[a] + ' (' + a + ')' : a;
+const actShort = a => (LANG === 'ar' && AR_ACTIONS[a]) ? AR_ACTIONS[a] : a;
+
+/* =====================================================================
+   4) STATE
+   Token lives ONLY in this variable — a page refresh logs out.
+   ===================================================================== */
+const S = {
+  token: null, role: null, demo: false,
+  requests: [], engineers: [], actions: ACTIONS.slice(),
+  lastUpdated: null, view: null, loading: false, loadError: null,
+  filters: { pkg: '', bld: '', disc: '', q: '', sort: 'old' },
+  sumDay: null, sumTab: 'pkg',
+  range: { from: null, to: null, preset: 'last30' },
+  rep: { kind: 'week', day: null, month: null, year: null },
+  charts: {}
+};
+
+/* =====================================================================
+   5) CALCULATIONS  (all null-safe; dates arrive as "yyyy-mm-dd" text)
+   ===================================================================== */
+const Calc = {
+  /** "yyyy-mm-dd" (optionally with time) -> local Date at midnight, or null */
+  parse(s) {
+    if (!s) return null;
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s).trim());
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return (isNaN(d) || d.getMonth() !== +m[2] - 1) ? null : d;
+  },
+  /** Date -> "yyyy-mm-dd" */
+  fmt(d) {
+    if (!d || isNaN(d)) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  },
+  today() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); },
+  todayStr() { return Calc.fmt(Calc.today()); },
+  addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; },
+  /** whole days from a to b (DST-safe) */
+  diff(a, b) {
+    if (!a || !b) return null;
+    return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+  },
+  /** normalised date key of a request field ('' if invalid) */
+  key(s) { const d = Calc.parse(s); return d ? Calc.fmt(d) : ''; },
+  /** Outstanding = status says OUTSTANDING/OPEN/PENDING; if status empty -> no OUT date */
+  isOut(r) {
+    const s = String(r.status || '').toUpperCase();
+    if (/OUTSTAND|OPEN|PENDING/.test(s)) return true;
+    if (/REPLIED|CLOSED|DONE/.test(s)) return false;
+    return !Calc.parse(r.outDate);
+  },
+  isReplied(r) { return !Calc.isOut(r); },
+  /** days an outstanding request has been waiting (today - IN) */
+  waitDays(r) {
+    const d = Calc.diff(Calc.parse(r.inDate), Calc.today());
+    if (d !== null) return Math.max(0, d);
+    const n = parseFloat(r.days); return isNaN(n) ? null : n;
+  },
+  /** days to reply (OUT - IN), falls back to the sheet "Days" column */
+  replyDays(r) {
+    const d = Calc.diff(Calc.parse(r.inDate), Calc.parse(r.outDate));
+    if (d !== null && d >= 0) return d;
+    const n = parseFloat(r.days); return isNaN(n) ? null : n;
+  },
+  inRange(s, from, to) { const k = Calc.key(s); return !!k && k >= from && k <= to; },
+  mean(a) { const v = a.filter(x => x !== null && !isNaN(x)); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; },
+  median(a) {
+    const v = a.filter(x => x !== null && !isNaN(x)).sort((x, y) => x - y);
+    if (!v.length) return null; const m = Math.floor(v.length / 2);
+    return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+  },
+  pct(n, d) { return d ? (n / d) * 100 : null; },
+  /** unique sorted non-empty values of a field */
+  uniq(list, f) { return [...new Set(list.map(r => String(r[f] || '').trim()).filter(Boolean))].sort(); },
+  /** count by key */
+  countBy(list, fn) { const m = {}; list.forEach(r => { const k = fn(r) || '—'; m[k] = (m[k] || 0) + 1; }); return m; },
+  /** outstanding at the END of a given day (reconstructed from IN/OUT dates) */
+  backlogAt(list, dayStr) {
+    return list.filter(r => {
+      const i = Calc.key(r.inDate); if (!i || i > dayStr) return false;
+      const o = Calc.key(r.outDate);
+      if (Calc.isOut(r)) return true;
+      return !!o && o > dayStr;
+    }).length;
+  },
+  /** list of day strings between from and to inclusive */
+  days(from, to) {
+    const out = []; let d = Calc.parse(from); const e = Calc.parse(to);
+    if (!d || !e) return out;
+    let guard = 0;
+    while (d <= e && guard++ < 800) { out.push(Calc.fmt(d)); d = Calc.addDays(d, 1); }
+    return out;
+  },
+  /** IN / OUT / Outstanding grouped by a field */
+  groupIO(list, field, inFn, outFn) {
+    const keys = new Set(); const m = {};
+    const get = k => (m[k] = m[k] || { k, in: 0, out: 0, os: 0 });
+    list.forEach(r => {
+      const k = String(r[field] || '').trim() || '—';
+      if (inFn(r)) { get(k).in++; keys.add(k); }
+      if (outFn(r)) { get(k).out++; keys.add(k); }
+      if (Calc.isOut(r)) { get(k).os++; keys.add(k); }
+    });
+    return [...keys].sort().map(k => m[k]);
+  },
+  isApproval(a) { return a === 'Approved' || a === 'Approved with Comments'; },
+  isRework(a) { return a === 'Revise & Resubmit' || a === 'Rejected'; },
+  /** first-time approval rate over a list of replied requests */
+  fta(list) {
+    const ap = list.filter(r => Calc.isApproval(r.latestAction)).length;
+    const rw = list.filter(r => Calc.isRework(r.latestAction)).length;
+    return { ap, rw, pct: Calc.pct(ap, ap + rw) };
+  },
+  /** full stats for a period [from,to] */
+  period(list, from, to) {
+    const inR = list.filter(r => Calc.inRange(r.inDate, from, to));
+    const outR = list.filter(r => Calc.isReplied(r) && Calc.inRange(r.outDate, from, to));
+    const rd = outR.map(Calc.replyDays);
+    const repOfIn = inR.filter(r => Calc.isReplied(r) && Calc.key(r.outDate) && Calc.key(r.outDate) <= to).length;
+    const nDays = Math.max(1, Calc.days(from, to).length);
+    const prevDay = Calc.fmt(Calc.addDays(Calc.parse(from), -1));
+    return {
+      from, to, nDays, inR, outR,
+      in: inR.length, out: outR.length,
+      avg: Calc.mean(rd), med: Calc.median(rd),
+      w3: Calc.pct(rd.filter(x => x !== null && x <= 3).length, rd.filter(x => x !== null).length),
+      w7: Calc.pct(rd.filter(x => x !== null && x <= 7).length, rd.filter(x => x !== null).length),
+      replyRate: Calc.pct(repOfIn, inR.length),
+      fta: Calc.fta(outR),
+      cancel: Calc.pct(outR.filter(r => r.latestAction === 'Cancelled').length, outR.length),
+      backlogStart: Calc.backlogAt(list, prevDay),
+      backlogEnd: to >= Calc.todayStr() ? list.filter(Calc.isOut).length : Calc.backlogAt(list, to)
+    };
+  }
+};
+
+/* =====================================================================
+   6) DEMO DATA (generated in the page, never sent anywhere)
+   ===================================================================== */
+function makeDemo() {
+  let seed = 20261203;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const pkgs = ['CP039', 'CP042', 'CP029', 'CP041', 'CP007', 'CP008'];
+  const blds = ['B01', 'B02', 'B03', 'B04', 'B05', 'B06'];
+  const discs = ['CIV', 'ARC', 'MEP', 'ELE', 'HVAC'];
+  const engs = ['Ahmed Hassan', 'Mohamed Ali', 'Omar Khaled', 'Youssef Ibrahim', 'Karim Mostafa'];
+  const descs = {
+    CIV: ['Reinforcement inspection for raft foundation', 'Formwork check for columns L2', 'Concrete pouring – slab L3', 'Backfilling & compaction zone A', 'Blinding concrete under footings'],
+    ARC: ['Blockwork 200mm – level 1', 'Internal plastering – corridor', 'Ceramic tiling – toilets', 'Gypsum false ceiling framing', 'Waterproofing membrane – roof'],
+    MEP: ['Drainage pipes pressure test', 'Water supply risers installation', 'Fire-fighting sprinkler mains', 'Sleeves before slab casting', 'Plant room pipe supports'],
+    ELE: ['Conduits in slab – level 2', 'Cable tray installation – basement', 'Earthing pit testing', 'Main DB installation', 'Lighting fixtures first fix'],
+    HVAC: ['Duct installation – level 1', 'Chilled water pipe insulation', 'FCU installation – offices', 'Duct leakage test', 'AHU base and vibration isolators']
+  };
+  const today = Calc.today(); const list = [];
+  for (let i = 0; i < 25; i++) {
+    const p = pick(pkgs), b = pick(blds), d = pick(discs);
+    const inD = Calc.addDays(today, -Math.floor(rnd() * 30));
+    const num = String(9000 + Math.floor(rnd() * 999)).padStart(5, '0') + pick(['A', 'B', 'C', '']);
+    const r = {
+      code: `NOR-${p}-${b}-SQR-SCG-WIR-${d}-${num}`, description: pick(descs[d]), pkg: p, building: b, discipline: d,
+      rev: pick(['00', '00', '00', '01', '02']), inDate: Calc.fmt(inD), outDate: '', days: '', status: 'OUTSTANDING', latestAction: '', actionBy: ''
+    };
+    const age = Calc.diff(inD, today);
+    if (rnd() < 0.5 && age >= 1) {
+      const rd = 1 + Math.floor(rnd() * Math.min(age, 10));
+      const out = Calc.addDays(inD, Math.min(rd, age));
+      r.outDate = Calc.fmt(out); r.days = String(Calc.diff(inD, out)); r.status = 'REPLIED';
+      r.latestAction = pick(['Approved', 'Approved', 'Approved', 'Approved with Comments', 'Approved with Comments', 'Revise & Resubmit', 'Rejected', 'Cancelled']);
+      r.actionBy = pick(engs);
+    } else r.days = String(age);
+    list.push(r);
+  }
+  return { requests: list, engineers: engs, actions: ACTIONS.slice() };
+}
+
+/* =====================================================================
+   7) API  (POST text/plain to avoid CORS preflight)
+   ===================================================================== */
+async function api(body) {
+  if (S.demo) throw { code: 'demo' };            // demo data never reaches the server
+  const url = apiUrl();
+  if (!url) throw { code: 'nourl' };
+  if (navigator.onLine === false) throw { code: 'offline' };
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
+  let res;
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
+  } catch (e) {
+    throw { code: e && e.name === 'AbortError' ? 'timeout' : (navigator.onLine === false ? 'offline' : 'network') };
+  } finally { clearTimeout(tm); }
+  let data;
+  try { data = await res.json(); } catch (e) { throw { code: 'badresp' }; }
+  if (data && data.expired) { sessionExpired(); throw { code: 'expired', handled: true }; }
+  if (data && data.error) throw { code: 'server', msg: String(data.error) };
+  return data;
+}
+/** Friendly bilingual message for an error object */
+function errMsg(e) {
+  if (!e) return t('serverErr');
+  if (e.code === 'server') {
+    if (/wrong password/i.test(e.msg)) return t('wrongPw');
+    if (/too many/i.test(e.msg)) return t('tooMany');
+    if (/not allowed/i.test(e.msg)) return t('notAllowed');
+    return t('serverErr') + ': ' + e.msg;
+  }
+  const map = { offline: 'offline', network: 'network', timeout: 'timeout', badresp: 'badresp', nourl: 'nourl', expired: 'expired' };
+  return t(map[e.code] || 'serverErr');
+}
+
+/* =====================================================================
+   8) SMALL UI HELPERS
+   ===================================================================== */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n1 = v => (v === null || v === undefined || isNaN(v)) ? '—' : (Math.round(v * 10) / 10).toString();
+const pc = v => (v === null || v === undefined || isNaN(v)) ? '—' : Math.round(v) + '%';
+const dash = v => (v === '' || v === null || v === undefined) ? '—' : esc(v);
+
+function toast(msg, type = '', ms = 3200) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type; el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 320); }, ms);
+}
+function daysBadge(n) {
+  if (n === null) return '<span class="days">—</span>';
+  const cls = n > 14 ? 'red' : n > 7 ? 'amber' : '';
+  return `<span class="days ${cls}">${n}</span>`;
+}
+function statusBadge(r) {
+  return Calc.isOut(r) ? `<span class="badge b-out">${t('OUTSTANDING')}</span>` : `<span class="badge b-rep">${t('REPLIED')}</span>`;
+}
+function optionList(values, sel, allLabel) {
+  return (allLabel !== undefined ? `<option value="">${esc(allLabel)}</option>` : '') +
+    values.map(v => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast(t('copied'), 'ok'); return; } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); ok ? toast(t('copied'), 'ok') : toast(t('copyFail'), 'err');
+}
+function downloadCsv(rows, name) {
+  const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c === null || c === undefined ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+}
+const skelRows = n => Array.from({ length: n }, () => '<div class="skel skel-row"></div>').join('');
+const skelKpis = n => '<div class="kpis">' + Array.from({ length: n }, () => '<div class="skel skel-kpi"></div>').join('') + '</div>';
+
+/* ---------- Modal (focus-trapped, Esc to close) ---------- */
+let modalPrevFocus = null;
+function openModal(title, bodyHtml, footHtml, opts = {}) {
+  closeModal(true);
+  modalPrevFocus = document.activeElement;
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'overlay';
+  ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-head"><h3 id="mTitle">${esc(title)}</h3><button class="xbtn" type="button" data-close aria-label="${esc(t('close'))}">✕</button></div>
+    <div class="modal-body" id="mBody">${bodyHtml}</div>
+    <div class="modal-foot" id="mFoot">${footHtml || ''}</div></div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('show'));
+  ov.addEventListener('click', e => { if (e.target === ov && !ov.dataset.locked) closeModal(); if (e.target.closest('[data-close]') && !ov.dataset.locked) closeModal(); });
+  ov.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !ov.dataset.locked) closeModal();
+    if (e.key === 'Tab') {
+      const f = $$('button,select,input,textarea,[tabindex]:not([tabindex="-1"])', ov).filter(x => !x.disabled && x.offsetParent !== null);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  setTimeout(() => { const first = $('select,input,textarea', ov) || $('.modal-foot .btn', ov) || $('[data-close]', ov); first && first.focus(); }, 60);
+  return ov;
+}
+function closeModal(instant) {
+  const ov = $('#overlay'); if (!ov) return;
+  if (instant) ov.remove(); else { ov.classList.remove('show'); setTimeout(() => ov.remove(), 200); }
+  if (!instant && modalPrevFocus && modalPrevFocus.focus) modalPrevFocus.focus();
+}
+
+/* =====================================================================
+   9) LOGIN / SESSION
+   ===================================================================== */
+function applyLang() {
+  document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $$('[data-action="lang"]').forEach(b => b.textContent = LANG === 'ar' ? 'EN' : 'عربي');
+  $('#pwToggle').setAttribute('aria-label', LANG === 'ar' ? 'إظهار كلمة المرور' : 'Show password');
+  updateUrlState();
+  if (S.role) { renderTabs(); renderRoleLabel(); renderLastUpd(); render(); }
+}
+function updateUrlState() {
+  const ok = !!apiUrl();
+  $('#urlState').textContent = ok ? '● ' + t('urlOk') : '○ ' + t('urlMissing');
+  $('#urlState').style.color = ok ? 'var(--green)' : 'var(--muted)';
+  $('#apiUrlInput').value = store.get('wir_api_url') || '';
+}
+function loginError(msg) {
+  $('#loginMsg').textContent = msg;
+  const c = $('#loginCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+}
+async function doLogin(e) {
+  e.preventDefault();
+  const role = ($('input[name="role"]:checked') || {}).value;
+  const pw = $('#pw').value;
+  $('#loginMsg').textContent = '';
+  if (!pw) return loginError(t('enterPw'));
+  if (!apiUrl()) { $('#settingsBox').classList.remove('hidden'); $('#settingsBtn').setAttribute('aria-expanded', 'true'); return loginError(t('nourl')); }
+  const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = '…';
+  S.demo = false;
+  try {
+    const r = await api({ fn: 'login', role, password: pw });
+    if (!r || !r.token) throw { code: 'badresp' };
+    $('#pw').value = '';
+    startSession(r.token, r.role || role, false);
+  } catch (err) { loginError(errMsg(err)); }
+  finally { btn.disabled = false; btn.textContent = t('login'); }
+}
+function startDemo() {
+  const role = ($('input[name="role"]:checked') || {}).value || 'admin';
+  $('#pw').value = ''; $('#loginMsg').textContent = '';
+  startSession(null, role, true);
+}
+function startSession(token, role, demo) {
+  S.token = token; S.role = role; S.demo = demo;
+  S.requests = []; S.engineers = []; S.lastUpdated = null;
+  S.filters = { pkg: '', bld: '', disc: '', q: '', sort: 'old' };
+  S.sumDay = Calc.todayStr();
+  setPreset('last30');
+  const td = Calc.today(); S.rep = { kind: 'week', day: Calc.todayStr(), month: td.getMonth(), year: td.getFullYear() };
+  $('#ribbon').classList.toggle('hidden', !demo); $('#demoBar').classList.toggle('hidden', !demo);
+  $('#login').classList.add('hidden'); $('#shell').classList.remove('hidden');
+  S.view = role === 'manager' ? 'summary' : role === 'admin' ? 'dash' : 'requests';
+  renderTabs(); renderRoleLabel(); touch();
+  loadData();
+}
+function logout(msg) {
+  S.token = null; S.role = null; S.demo = false; S.requests = []; S.engineers = [];
+  destroyCharts(); closeModal(true);
+  $('#main').innerHTML = ''; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden');
+  $('#ribbon').classList.add('hidden');
+  $('#loginMsg').textContent = msg || '';
+  if (msg) { const c = $('#loginCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+}
+function sessionExpired() { if (S.role) logout(t('expired')); }
+
+/* ---------- Idle auto-logout ---------- */
+let lastActivity = Date.now();
+function touch() { lastActivity = Date.now(); }
+['click', 'keydown', 'touchstart', 'scroll', 'mousemove'].forEach(ev => window.addEventListener(ev, touch, { passive: true }));
+setInterval(() => { if (S.role && Date.now() - lastActivity > IDLE_MINUTES * 60000) logout(t('idleOut')); }, 20000);
+
+/* =====================================================================
+   10) DATA LOADING
+   ===================================================================== */
+async function loadData() {
+  S.loading = true; S.loadError = null; render();
+  try {
+    if (S.demo) {
+      if (!S.demoData) S.demoData = makeDemo();
+      await new Promise(r => setTimeout(r, 450));          // show the skeletons briefly
+      S.requests = S.demoData.requests; S.engineers = S.demoData.engineers; S.actions = S.demoData.actions;
+    } else if (S.role === 'manager') {
+      const r = await api({ fn: 'all', token: S.token });
+      S.requests = Array.isArray(r.requests) ? r.requests : [];
+    } else {
+      const r = await api({ fn: 'pending', token: S.token });
+      S.requests = Array.isArray(r.requests) ? r.requests : [];
+      S.engineers = Array.isArray(r.engineers) ? r.engineers : [];
+      S.actions = Array.isArray(r.actions) && r.actions.length ? r.actions : ACTIONS.slice();
+    }
+    S.requests = S.requests.map(x => Object.assign({ code: '', description: '', pkg: '', building: '', discipline: '', rev: '', inDate: '', outDate: '', days: '', status: '', latestAction: '', actionBy: '' }, x));
+    S.lastUpdated = new Date();
+  } catch (e) {
+    if (e && e.handled) return;
+    S.loadError = errMsg(e);
+  } finally { S.loading = false; }
+  renderLastUpd(); render();
+}
+function renderLastUpd() {
+  $('#lastUpd').textContent = S.lastUpdated ? t('updated') + ': ' + S.lastUpdated.toLocaleTimeString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+}
+
+/* =====================================================================
+   11) NAVIGATION
+   ===================================================================== */
+function tabsForRole() {
+  if (S.role === 'engineer') return [['requests', 'navRequests'], ['batch', 'navBatch']];
+  if (S.role === 'manager') return [['summary', 'navSummary']];
+  return [['dash', 'navDash'], ['kpi', 'navKpi'], ['reports', 'navReports'], ['summary', 'navSummary'], ['requests', 'navRequests'], ['batch', 'navBatch']];
+}
+function renderTabs() {
+  $('#tabs').innerHTML = tabsForRole().map(([v, k]) => `<button type="button" data-view="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${t(k)}</button>`).join('');
+}
+function renderRoleLabel() { $('#roleLabel').textContent = t(S.role) + (S.demo ? ' · DEMO' : ''); }
+function go(view) {
+  if (!tabsForRole().some(x => x[0] === view)) return;
+  S.view = view; renderTabs(); render(); window.scrollTo(0, 0);
+}
+
+/* =====================================================================
+   12) RENDER DISPATCH
+   ===================================================================== */
+function render() {
+  if (!S.role) return;
+  destroyCharts();
+  const m = $('#main');
+  if (S.loading) { m.innerHTML = `<div class="page-title"><div class="skel" style="height:30px;width:220px"></div></div>` + (S.view === 'requests' || S.view === 'batch' ? skelRows(6) : skelKpis(4) + skelRows(4)); return; }
+  if (S.loadError) {
+    m.innerHTML = `<div class="card state" role="alert"><div class="ico">⚠️</div><h3>${t('loadFail')}</h3><p>${esc(S.loadError)}</p><button class="btn" type="button" data-action="refresh">${t('retry')}</button></div>`;
+    return;
+  }
+  ({ requests: renderRequests, batch: renderBatch, summary: renderSummary, dash: renderDash, kpi: renderKpi, reports: renderReports }[S.view] || renderRequests)();
+}
+
+/* =====================================================================
+   13) ENGINEER — outstanding list + action form
+   ===================================================================== */
+function outstandingList() { return S.requests.filter(Calc.isOut); }
+function renderRequests() {
+  const out = outstandingList(), f = S.filters;
+  $('#main').innerHTML = `
+  <div class="page-title"><div><h2>${t('outstandingReq')}</h2><div class="sub">${S.demo ? 'DEMO · ' : ''}${out.length} ${t('Outstanding')}</div></div></div>
+  <div class="toolbar card" role="search">
+    <div class="field wide"><label for="fQ">${t('search')}</label><input class="input" id="fQ" type="search" value="${esc(f.q)}" autocomplete="off"></div>
+    <div class="field"><label for="fPkg">${t('package')}</label><select class="input" id="fPkg">${optionList(Calc.uniq(out, 'pkg'), f.pkg, t('all'))}</select></div>
+    <div class="field"><label for="fBld">${t('building')}</label><select class="input" id="fBld">${optionList(Calc.uniq(out, 'building'), f.bld, t('all'))}</select></div>
+    <div class="field"><label for="fDisc">${t('discipline')}</label><select class="input" id="fDisc">${optionList(Calc.uniq(out, 'discipline'), f.disc, t('all'))}</select></div>
+    <div class="field"><label for="fSort">${t('sort')}</label><select class="input" id="fSort">
+      <option value="old" ${f.sort === 'old' ? 'selected' : ''}>${t('oldest')}</option>
+      <option value="new" ${f.sort === 'new' ? 'selected' : ''}>${t('newest')}</option>
+      <option value="code" ${f.sort === 'code' ? 'selected' : ''}>${t('byCode')}</option></select></div>
+  </div>
+  <div id="reqList"></div>`;
+  const upd = () => {
+    f.q = $('#fQ').value; f.pkg = $('#fPkg').value; f.bld = $('#fBld').value; f.disc = $('#fDisc').value; f.sort = $('#fSort').value;
+    renderReqList();
+  };
+  ['#fQ', '#fPkg', '#fBld', '#fDisc', '#fSort'].forEach(s => $(s).addEventListener(s === '#fQ' ? 'input' : 'change', upd));
+  renderReqList();
+}
+function filteredOutstanding() {
+  const f = S.filters, q = f.q.trim().toLowerCase();
+  let list = outstandingList().filter(r =>
+    (!f.pkg || r.pkg === f.pkg) && (!f.bld || r.building === f.bld) && (!f.disc || r.discipline === f.disc) &&
+    (!q || (r.code + ' ' + r.description).toLowerCase().indexOf(q) > -1));
+  const k = r => Calc.key(r.inDate) || '9999';
+  if (f.sort === 'old') list.sort((a, b) => k(a).localeCompare(k(b)) || a.code.localeCompare(b.code));
+  else if (f.sort === 'new') list.sort((a, b) => k(b).localeCompare(k(a)));
+  else list.sort((a, b) => a.code.localeCompare(b.code));
+  return list;
+}
+function renderReqList() {
+  const all = outstandingList(), list = filteredOutstanding(), box = $('#reqList');
+  if (!all.length) { box.innerHTML = `<div class="card state"><div class="ico">✅</div><h3>${t('noOutstanding')}</h3></div>`; return; }
+  if (!list.length) { box.innerHTML = `<div class="card state"><div class="ico">🔍</div><h3>${t('noMatch')}</h3></div>`; return; }
+  box.innerHTML = `<p class="count-line">${t('shown', { n: list.length, t: all.length })}</p>
+  <div class="tbl-wrap cards"><table class="rtable cards"><thead><tr>
+    <th>${t('code')}</th><th>${t('package')}</th><th>${t('building')}</th><th>${t('discipline')}</th><th>${t('inDate')}</th><th>${t('rev')}</th><th>${t('description')}</th><th class="num">${t('waiting')}</th><th><span class="sr-only">${t('action')}</span></th>
+  </tr></thead><tbody>${list.map(r => `<tr>
+    <td class="full" data-label="${t('code')}"><span class="code">${esc(r.code)}</span></td>
+    <td data-label="${t('package')}">${dash(r.pkg)}</td><td data-label="${t('building')}">${dash(r.building)}</td>
+    <td data-label="${t('discipline')}">${dash(r.discipline)}</td><td data-label="${t('inDate')}"><span class="ltr">${dash(r.inDate)}</span></td>
+    <td data-label="${t('rev')}">${dash(r.rev)}</td><td class="full desc-cell" data-label="${t('description')}">${dash(r.description)}</td>
+    <td class="num" data-label="${t('waiting')}">${daysBadge(Calc.waitDays(r))}</td>
+    <td class="act"><button class="btn sm" type="button" data-act-code="${esc(r.code)}">${t('action')}</button></td>
+  </tr>`).join('')}</tbody></table></div>`;
+}
+function detailBlock(r) {
+  return `<div class="detail-grid">
+    <div class="span2"><span>${t('code')}</span><span class="code" style="display:inline;color:var(--navy2);font-size:.9em">${esc(r.code)}</span></div>
+    <div><span>${t('package')}</span>${dash(r.pkg)}</div><div><span>${t('building')}</span>${dash(r.building)}</div>
+    <div><span>${t('discipline')}</span>${dash(r.discipline)}</div><div><span>${t('rev')}</span>${dash(r.rev)}</div>
+    <div><span>${t('inDate')}</span><span class="ltr" style="display:inline;color:inherit;font-size:1em;font-weight:400">${dash(r.inDate)}</span></div>
+    <div><span>${t('waiting')}</span>${daysBadge(Calc.waitDays(r))}</div>
+    <div class="span2"><span>${t('description')}</span>${dash(r.description)}</div></div>`;
+}
+function engineerOptions(sel) {
+  return `<option value="">${t('choose')}</option>` + S.engineers.map(e => `<option value="${esc(e)}" ${e === sel ? 'selected' : ''}>${esc(e)}</option>`).join('');
+}
+function actionOptions(sel, emptyKey = 'choose') {
+  return `<option value="">${t(emptyKey)}</option>` + S.actions.map(a => `<option value="${esc(a)}" ${a === sel ? 'selected' : ''}>${esc(actLabel(a))}</option>`).join('');
+}
+function openActionForm(code, keep) {
+  const r = S.requests.find(x => x.code === code); if (!r) return;
+  const k = keep || { engineer: '', action: '', date: Calc.todayStr(), comments: '' };
+  openModal(t('submitAction'), `${detailBlock(r)}
+    <form id="actForm" novalidate style="display:flex;flex-direction:column;gap:14px">
+      <div class="field"><label for="aEng" class="req">${t('engName')}</label><select class="input" id="aEng" required>${engineerOptions(k.engineer)}</select></div>
+      <div class="field"><label for="aAct" class="req">${t('action')}</label><select class="input" id="aAct" required>${actionOptions(k.action)}</select></div>
+      <div class="field"><label for="aDate" class="req">${t('date')}</label><input class="input ltr" id="aDate" type="date" value="${esc(k.date)}" max="${Calc.todayStr()}" required></div>
+      <div class="field"><label for="aCom">${t('comments')}</label><textarea class="input" id="aCom" maxlength="500">${esc(k.comments)}</textarea><small style="color:var(--muted)" id="aCnt">${k.comments.length}/500</small></div>
+      <div class="login-msg" id="aMsg" role="alert" style="text-align:start"></div>
+    </form>`,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="aNext">${t('next')}</button>`);
+  $('#aCom').addEventListener('input', e => $('#aCnt').textContent = e.target.value.length + '/500');
+  $('#aNext').addEventListener('click', () => {
+    const v = { engineer: $('#aEng').value, action: $('#aAct').value, date: $('#aDate').value, comments: $('#aCom').value.slice(0, 500) };
+    if (!v.engineer || !v.action || !v.date) { $('#aMsg').textContent = t('required'); return; }
+    if (!Calc.parse(v.date)) { $('#aMsg').textContent = t('badDate'); return; }
+    confirmAction(r, v);
+  });
+}
+function confirmAction(r, v) {
+  openModal(t('submitAction'), `<div class="confirm-box">${esc(t('confirmQ', { c: r.code, n: v.engineer }))}</div>
+    <div class="detail-grid"><div><span>${t('action')}</span>${esc(actLabel(v.action))}</div><div><span>${t('date')}</span><span class="ltr" style="display:inline;color:inherit;font-weight:400;font-size:1em">${esc(v.date)}</span></div>
+    ${v.comments ? `<div class="span2"><span>${t('comments')}</span>${esc(v.comments)}</div>` : ''}</div>
+    <div class="login-msg" id="cMsg" role="alert" style="text-align:start"></div>`,
+    `<button class="btn sec" type="button" id="cBack">${t('back')}</button><button class="btn" type="button" id="cGo">${t('confirm')}</button>`);
+  $('#cBack').addEventListener('click', () => openActionForm(r.code, v));
+  $('#cGo').addEventListener('click', async () => {
+    const b = $('#cGo'); if (b.disabled) return;              // prevent double submit
+    b.disabled = true; $('#cBack').disabled = true; b.textContent = t('sending'); $('#overlay').dataset.locked = '1';
+    try {
+      await submitOne(r.code, v);
+      delete $('#overlay').dataset.locked;
+      closeModal(); toast(t('sent', { c: r.code }), 'ok');
+      if (S.view === 'requests') renderReqList();
+    } catch (e) {
+      if (e && e.handled) return;
+      const ov = $('#overlay'); if (ov) delete ov.dataset.locked;
+      $('#cMsg').textContent = errMsg(e); b.disabled = false; $('#cBack').disabled = false; b.textContent = t('retry');
+    }
+  });
+}
+/** Submit one action (or simulate it in demo); then mark the request replied locally */
+async function submitOne(code, v) {
+  if (S.demo) await new Promise(r => setTimeout(r, 250));
+  else await api({ fn: 'submitAction', token: S.token, code, engineer: v.engineer, action: v.action, date: v.date, comments: v.comments || '' });
+  const r = S.requests.find(x => x.code === code);
+  if (r) { r.status = 'REPLIED'; r.outDate = v.date; r.latestAction = v.action; r.actionBy = v.engineer; r.days = String(Calc.replyDays(r) ?? ''); }
+}
+
+/* =====================================================================
+   14) ENGINEER — batch mode
+   ===================================================================== */
+function renderBatch() {
+  const list = outstandingList().sort((a, b) => (Calc.key(a.inDate) || '9').localeCompare(Calc.key(b.inDate) || '9'));
+  $('#main').innerHTML = `
+  <div class="page-title"><div><h2>${t('batchTitle')}</h2><div class="sub">${t('batchHelp')}</div></div></div>
+  <div class="toolbar card">
+    <div class="field wide"><label for="bEng" class="req">${t('engName')}</label><select class="input" id="bEng">${engineerOptions('')}</select></div>
+    <div class="field"><label for="bDate" class="req">${t('date')}</label><input class="input ltr" type="date" id="bDate" value="${Calc.todayStr()}" max="${Calc.todayStr()}"></div>
+    <div class="field" style="flex:0 0 auto"><button class="btn" type="button" id="bSubmit" disabled>${t('submitAll', { n: 0 })}</button></div>
+  </div>
+  ${list.length ? `<div class="tbl-wrap cards"><table class="rtable cards"><thead><tr><th>${t('code')}</th><th>${t('package')}</th><th>${t('building')}</th><th>${t('description')}</th><th class="num">${t('waiting')}</th><th>${t('action')}</th></tr></thead>
+  <tbody>${list.map((r, i) => `<tr>
+    <td class="full" data-label="${t('code')}"><span class="code">${esc(r.code)}</span></td>
+    <td data-label="${t('package')}">${dash(r.pkg)}</td><td data-label="${t('building')}">${dash(r.building)}</td>
+    <td class="full desc-cell" data-label="${t('description')}">${dash(r.description)}</td>
+    <td class="num" data-label="${t('waiting')}">${daysBadge(Calc.waitDays(r))}</td>
+    <td class="full" data-label="${t('action')}"><label class="sr-only" for="ba${i}">${t('action')} ${esc(r.code)}</label><select class="input b-act" id="ba${i}" data-code="${esc(r.code)}">${actionOptions('', 'skip')}</select></td>
+  </tr>`).join('')}</tbody></table></div>` : `<div class="card state"><div class="ico">✅</div><h3>${t('noOutstanding')}</h3></div>`}`;
+  const count = () => {
+    const n = $$('.b-act').filter(s => s.value).length;
+    $('#bSubmit').textContent = t('submitAll', { n }); $('#bSubmit').disabled = n === 0;
+  };
+  $$('.b-act').forEach(s => s.addEventListener('change', count));
+  $('#bSubmit').addEventListener('click', startBatch);
+}
+function startBatch() {
+  const eng = $('#bEng').value, date = $('#bDate').value;
+  const items = $$('.b-act').filter(s => s.value).map(s => ({ code: s.dataset.code, action: s.value }));
+  if (!eng || !Calc.parse(date)) { toast(t('required'), 'err'); $('#bEng').focus(); return; }
+  if (!items.length) { toast(t('noneSelected'), 'err'); return; }
+  openModal(t('navBatch'), `<div class="confirm-box">${esc(t('batchConfirm', { n: items.length, e: eng }))}</div>
+    <div class="res-list">${items.map(i => `<div style="background:#f5f7fa"><span class="code">${esc(i.code)}</span> → ${esc(actShort(i.action))}</div>`).join('')}</div>`,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="bGo">${t('confirm')}</button>`);
+  $('#bGo').addEventListener('click', () => runBatch(items, eng, date), { once: true });
+}
+async function runBatch(items, eng, date) {
+  const ov = $('#overlay'); ov.dataset.locked = '1';
+  $('#mBody').innerHTML = `<div class="field"><label>${t('progress')} <span id="pTxt" class="ltr">0/${items.length}</span></label><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="0" id="pBar"><div></div></div></div><div class="res-list" id="pRes" aria-live="polite"></div>`;
+  $('#mFoot').innerHTML = `<button class="btn" type="button" id="pClose" disabled>${t('close')}</button>`;
+  let ok = 0, bad = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i]; let line;
+    try { await submitOne(it.code, { engineer: eng, action: it.action, date, comments: '' }); ok++; line = `<div class="res-ok">✓ <span class="code">${esc(it.code)}</span> — ${esc(actShort(it.action))}</div>`; }
+    catch (e) { if (e && e.handled) return; bad++; line = `<div class="res-err">✗ <span class="code">${esc(it.code)}</span> — ${esc(errMsg(e))}</div>`; }
+    $('#pRes').insertAdjacentHTML('beforeend', line);
+    $('#pBar div').style.width = ((i + 1) / items.length * 100) + '%'; $('#pBar').setAttribute('aria-valuenow', i + 1);
+    $('#pTxt').textContent = (i + 1) + '/' + items.length;
+  }
+  delete ov.dataset.locked;
+  $('#mBody').insertAdjacentHTML('afterbegin', `<div class="confirm-box" style="background:${bad ? 'var(--amber-bg)' : 'var(--green-bg)'}">${t('batchDone', { ok, bad })}</div>`);
+  const c = $('#pClose'); c.disabled = false; c.focus();
+  c.addEventListener('click', () => { closeModal(); renderBatch(); });
+  toast(t('batchDone', { ok, bad }), bad ? 'warn' : 'ok');
+}
+
+/* =====================================================================
+   15) MANAGER — daily summary (also visible to admin)
+   ===================================================================== */
+function summaryData(day) {
+  const list = S.requests;
+  const isIn = r => Calc.key(r.inDate) === day, isOutD = r => Calc.isReplied(r) && Calc.key(r.outDate) === day;
+  const os = list.filter(Calc.isOut);
+  return {
+    day, inN: list.filter(isIn).length, outN: list.filter(isOutD).length, osN: os.length,
+    overdue: os.filter(r => (Calc.waitDays(r) || 0) > 7).length,
+    pkg: Calc.groupIO(list, 'pkg', isIn, isOutD), bld: Calc.groupIO(list, 'building', isIn, isOutD), disc: Calc.groupIO(list, 'discipline', isIn, isOutD)
+  };
+}
+function ioTable(rows, keyLabel) {
+  if (!rows.length) return `<div class="state">${t('noData')}</div>`;
+  const tot = rows.reduce((a, r) => ({ in: a.in + r.in, out: a.out + r.out, os: a.os + r.os }), { in: 0, out: 0, os: 0 });
+  return `<div class="tbl-wrap"><table class="rtable"><thead><tr><th>${keyLabel}</th><th class="num">${t('IN')}</th><th class="num">${t('OUT')}</th><th class="num">${t('Outstanding')}</th></tr></thead>
+  <tbody>${rows.map(r => `<tr><td><b>${esc(r.k)}</b></td><td class="num">${r.in}</td><td class="num">${r.out}</td><td class="num">${r.os ? `<span class="badge b-out">${r.os}</span>` : 0}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td>${t('total')}</td><td class="num">${tot.in}</td><td class="num">${tot.out}</td><td class="num">${tot.os}</td></tr></tfoot></table></div>`;
+}
+function renderSummary() {
+  const d = summaryData(S.sumDay || Calc.todayStr());
+  const tabs = [['pkg', 'package', 'byPackage'], ['bld', 'building', 'byBuilding'], ['disc', 'discipline', 'byDiscipline']];
+  const cur = tabs.find(x => x[0] === S.sumTab) || tabs[0];
+  $('#main').innerHTML = `
+  <div class="page-title"><div><h2>${t('dailySummary')}</h2><div class="sub ltr">${esc(d.day)}</div></div>
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sec" type="button" id="sCopy">📋 ${t('copyText')}</button>
+      <button class="btn navy" type="button" data-action="print">🖨 ${t('print')}</button></div></div>
+  <div class="toolbar card no-print"><div class="field" style="max-width:240px"><label for="sDay">${t('date')}</label><input class="input ltr" type="date" id="sDay" value="${esc(d.day)}"></div></div>
+  <div class="print-only" style="margin-bottom:10px"><b>WIR Control — ${t('dailySummary')}</b> · <span class="ltr">${esc(d.day)}</span></div>
+  <div class="kpis">
+    <div class="kpi big orange"><div class="lbl">${t('inToday')}</div><div class="val">${d.inN}</div></div>
+    <div class="kpi big green"><div class="lbl">${t('outToday')}</div><div class="val">${d.outN}</div></div>
+    <div class="kpi big red"><div class="lbl">${t('outstandingNow')}</div><div class="val">${d.osN}</div></div>
+    <div class="kpi big amber"><div class="lbl">${t('overdue')}</div><div class="val">${d.overdue}</div></div>
+  </div>
+  <div class="subtabs no-print" role="tablist">${tabs.map(x => `<button type="button" role="tab" data-sumtab="${x[0]}" aria-selected="${x[0] === cur[0]}">${t(x[2])}</button>`).join('')}</div>
+  <h3 class="print-only">${t(cur[2])}</h3>
+  ${ioTable(d[cur[0]], t(cur[1]))}`;
+  $('#sDay').addEventListener('change', e => { if (Calc.parse(e.target.value)) { S.sumDay = e.target.value; renderSummary(); } });
+  $('#sCopy').addEventListener('click', () => copyText(summaryText(d)));
+}
+/** WhatsApp-ready Arabic text */
+function summaryText(d) {
+  const lines = ['📋 *ملخص طلبات الفحص (WIR)*', '📅 التاريخ: ' + d.day, '',
+    '📥 الوارد: ' + d.inN, '📤 الصادر: ' + d.outN, '⏳ المعلّق حالياً: ' + d.osN, '⚠️ متأخر (>7 أيام): ' + d.overdue, '', '*حسب الحزمة:*'];
+  d.pkg.forEach(r => lines.push(`▪️ ${r.k}: وارد ${r.in} | صادر ${r.out} | معلّق ${r.os}`));
+  lines.push('', '*حسب المبنى:*');
+  d.bld.forEach(r => lines.push(`▪️ ${r.k}: وارد ${r.in} | صادر ${r.out} | معلّق ${r.os}`));
+  lines.push('', '*حسب التخصص:*');
+  d.disc.forEach(r => lines.push(`▪️ ${r.k}: وارد ${r.in} | صادر ${r.out} | معلّق ${r.os}`));
+  return lines.join('\n');
+}
+
+/* =====================================================================
+   16) ADMIN — date range helpers
+   ===================================================================== */
+function weekStart(d) { const x = new Date(d); const diff = (x.getDay() - WEEK_START + 7) % 7; return Calc.addDays(x, -diff); }
+function setPreset(p) {
+  const td = Calc.today(); let f = td, to = td;
+  if (p === 'week') { f = weekStart(td); }
+  else if (p === 'month') { f = new Date(td.getFullYear(), td.getMonth(), 1); }
+  else if (p === 'lastmonth') { f = new Date(td.getFullYear(), td.getMonth() - 1, 1); to = new Date(td.getFullYear(), td.getMonth(), 0); }
+  else if (p === 'last30') { f = Calc.addDays(td, -29); }
+  S.range = { from: Calc.fmt(f), to: Calc.fmt(to), preset: p };
+}
+function rangeToolbar() {
+  const r = S.range;
+  const presets = [['today', 'today'], ['week', 'thisWeek'], ['month', 'thisMonth'], ['lastmonth', 'lastMonth'], ['last30', 'last30']];
+  return `<div class="toolbar card no-print">
+    <div class="field" style="flex:0 1 170px"><label for="rFrom">${t('from')}</label><input class="input ltr" type="date" id="rFrom" value="${r.from}"></div>
+    <div class="field" style="flex:0 1 170px"><label for="rTo">${t('to')}</label><input class="input ltr" type="date" id="rTo" value="${r.to}"></div>
+    <div class="chips" style="align-self:center">${presets.map(([k, l]) => `<button type="button" class="chip" data-preset="${k}" aria-pressed="${r.preset === k}">${t(l)}</button>`).join('')}</div>
+  </div>
+  <div class="print-only" style="margin-bottom:10px"><b>WIR Control</b> · <span class="ltr">${r.from} → ${r.to}</span></div>`;
+}
+function bindRange(rerender) {
+  const apply = () => {
+    let f = $('#rFrom').value, to = $('#rTo').value;
+    if (!Calc.parse(f) || !Calc.parse(to)) return;
+    if (f > to) [f, to] = [to, f];
+    S.range = { from: f, to, preset: '' }; rerender();
+  };
+  $('#rFrom').addEventListener('change', apply); $('#rTo').addEventListener('change', apply);
+  $$('[data-preset]').forEach(b => b.addEventListener('click', () => { setPreset(b.dataset.preset); rerender(); }));
+}
+
+/* ---------- Charts ---------- */
+function destroyCharts() { Object.values(S.charts).forEach(c => { try { c.destroy(); } catch (e) {} }); S.charts = {}; }
+function chartFont() { return LANG === 'ar' ? 'Cairo' : 'Inter'; }
+function mkChart(id, cfg) {
+  const el = document.getElementById(id); if (!el) return;
+  if (typeof Chart === 'undefined') { el.parentElement.innerHTML = '<div class="state">Chart.js could not load (offline?)</div>'; return; }
+  Chart.defaults.font.family = chartFont(); Chart.defaults.color = '#5f6d80';
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: 500 }, plugins: { legend: { position: 'bottom', rtl: LANG === 'ar' } } }, cfg.options || {});
+  S.charts[id] = new Chart(el, cfg);
+}
+const C = { navy: '#1F3864', orange: '#F28C28', green: '#1E9E5A', red: '#D64545', amber: '#E0A100', steel: '#8a9bb3', sky: '#4A90D9', violet: '#7B61C9' };
+
+/* =====================================================================
+   17) ADMIN — dashboard
+   ===================================================================== */
+function renderDash() {
+  const { from, to } = S.range, list = S.requests, P = Calc.period(list, from, to);
+  const os = list.filter(Calc.isOut);
+  const oldest = os.slice().sort((a, b) => (Calc.waitDays(b) || 0) - (Calc.waitDays(a) || 0))[0];
+  const overdue = os.filter(r => (Calc.waitDays(r) || 0) > 7).length;
+  // trend (cap to last 120 days of the range)
+  let days = Calc.days(from, to); if (days.length > 120) days = days.slice(-120);
+  const inBy = Calc.countBy(P.inR, r => Calc.key(r.inDate)), outBy = Calc.countBy(P.outR, r => Calc.key(r.outDate));
+  const pk = Calc.groupIO(list, 'pkg', r => Calc.inRange(r.inDate, from, to), r => Calc.isReplied(r) && Calc.inRange(r.outDate, from, to));
+  const discCount = Calc.countBy(P.inR, r => r.discipline);
+  // heat map
+  const hp = Calc.uniq(list, 'pkg'), hb = Calc.uniq(list, 'building');
+  const hm = {}; let hmax = 0;
+  os.forEach(r => { const k = (r.pkg || '—') + '|' + (r.building || '—'); hm[k] = (hm[k] || 0) + 1; hmax = Math.max(hmax, hm[k]); });
+  // aging
+  const ag = [0, 0, 0, 0]; os.forEach(r => { const d = Calc.waitDays(r) || 0; ag[d <= 3 ? 0 : d <= 7 ? 1 : d <= 14 ? 2 : 3]++; });
+  // slowest: outstanding by wait + replied in range by reply days
+  const slow = os.map(r => ({ r, d: Calc.waitDays(r) })).concat(P.outR.map(r => ({ r, d: Calc.replyDays(r) })))
+    .filter(x => x.d !== null).sort((a, b) => b.d - a.d).slice(0, 10);
+  // per engineer
+  const eng = engStats(P.outR);
+
+  $('#main').innerHTML = `
+  <div class="page-title"><div><h2>${t('navDash')}</h2><div class="sub ltr">${from} → ${to}</div></div>
+    <div class="no-print"><button class="btn navy" type="button" data-action="print">🖨 ${t('print')}</button></div></div>
+  ${rangeToolbar()}
+  <div class="kpis">
+    <div class="kpi orange"><div class="lbl">${t('totalIn')}</div><div class="val">${P.in}</div></div>
+    <div class="kpi green"><div class="lbl">${t('totalOut')}</div><div class="val">${P.out}</div></div>
+    <div class="kpi red"><div class="lbl">${t('outstandingNow')}</div><div class="val">${os.length}</div></div>
+    <div class="kpi amber"><div class="lbl">${t('overdue')}</div><div class="val">${overdue}</div></div>
+    <div class="kpi"><div class="lbl">${t('avgReply')}</div><div class="val">${n1(P.avg)}</div></div>
+    <div class="kpi"><div class="lbl">${t('replyRate')}</div><div class="val">${pc(P.replyRate)}</div></div>
+    <div class="kpi red"><div class="lbl">${t('oldestOut')}</div><div class="val">${oldest ? Calc.waitDays(oldest) + '<small style="font-size:.4em"> ' + t('days') + '</small>' : '—'}</div><div class="hint code">${oldest ? esc(oldest.code) : ''}</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>${t('trend')}</h3><div class="chart-box"><canvas id="chTrend" aria-label="${t('trend')}" role="img"></canvas></div></div>
+    <div class="card"><h3>${t('pkgChart')}</h3><div class="chart-box"><canvas id="chPkg" aria-label="${t('pkgChart')}" role="img"></canvas></div></div>
+    <div class="card"><h3>${t('discChart')}</h3><div class="chart-box">${P.in ? `<canvas id="chDisc" aria-label="${t('discChart')}" role="img"></canvas>` : `<div class="state">${t('noData')}</div>`}</div></div>
+    <div class="card"><h3>${t('aging')}</h3>
+      <div class="aging">
+        <div style="background:${C.green}"><b>${ag[0]}</b><small>0–3</small></div>
+        <div style="background:#6a8f2e"><b>${ag[1]}</b><small>4–7</small></div>
+        <div style="background:${C.amber}"><b>${ag[2]}</b><small>8–14</small></div>
+        <div style="background:${C.red}"><b>${ag[3]}</b><small>15+</small></div>
+      </div>
+      <h3 style="margin-top:18px">${t('heat')}</h3>
+      <div class="scroll-x"><table class="rtable heat"><thead><tr><th>${t('package')}</th>${hb.map(b => `<th class="num">${esc(b)}</th>`).join('')}</tr></thead>
+      <tbody>${hp.map(p => `<tr><td><b>${esc(p)}</b></td>${hb.map(b => { const v = hm[p + '|' + b] || 0; const a = hmax ? v / hmax : 0;
+        return `<td class="hc" style="background:${v ? `rgba(214,69,69,${0.12 + a * 0.75})` : '#f7f9fb'};color:${a > .55 ? '#fff' : 'var(--ink)'}">${v || ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>${t('slowest')}</h3>${slow.length ? `<div class="tbl-wrap cards" style="box-shadow:none"><table class="rtable cards"><thead><tr><th>${t('code')}</th><th>${t('package')}</th><th>${t('status')}</th><th class="num">${t('days')}</th></tr></thead>
+      <tbody>${slow.map(x => `<tr><td class="full" data-label="${t('code')}"><span class="code">${esc(x.r.code)}</span></td><td data-label="${t('package')}">${dash(x.r.pkg)}</td><td data-label="${t('status')}">${statusBadge(x.r)}</td><td class="num" data-label="${t('days')}">${daysBadge(x.d)}</td></tr>`).join('')}</tbody></table></div>` : `<div class="state">${t('noData')}</div>`}</div>
+    <div class="card"><h3>${t('perEng')}</h3>${engTable(eng)}</div>
+  </div>`;
+  bindRange(renderDash);
+
+  mkChart('chTrend', { type: 'line', data: { labels: days.map(d => d.slice(5)), datasets: [
+    { label: t('IN'), data: days.map(d => inBy[d] || 0), borderColor: C.orange, backgroundColor: 'rgba(242,140,40,.15)', fill: true, tension: .3, pointRadius: 2 },
+    { label: t('OUT'), data: days.map(d => outBy[d] || 0), borderColor: C.green, backgroundColor: 'rgba(30,158,90,.1)', fill: true, tension: .3, pointRadius: 2 }] },
+    options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { reverse: LANG === 'ar' } } } });
+  mkChart('chPkg', { type: 'bar', data: { labels: pk.map(x => x.k), datasets: [
+    { label: t('IN'), data: pk.map(x => x.in), backgroundColor: C.orange },
+    { label: t('OUT'), data: pk.map(x => x.out), backgroundColor: C.green },
+    { label: t('Outstanding'), data: pk.map(x => x.os), backgroundColor: C.red }] },
+    options: { scales: { x: { stacked: true, reverse: LANG === 'ar' }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+  if (P.in) mkChart('chDisc', { type: 'doughnut', data: { labels: Object.keys(discCount), datasets: [{ data: Object.values(discCount), backgroundColor: [C.navy, C.orange, C.green, C.sky, C.violet, C.amber, C.red, C.steel], borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '58%' } });
+}
+/** per-engineer stats from replied requests (latestAction / actionBy) */
+function engStats(outR) {
+  const m = {};
+  outR.forEach(r => {
+    const e = String(r.actionBy || '').trim(); if (!e) return;
+    const s = m[e] = m[e] || { e, n: 0, rd: [], by: {} };
+    s.n++; s.rd.push(Calc.replyDays(r)); const a = r.latestAction || '—'; s.by[a] = (s.by[a] || 0) + 1;
+  });
+  return Object.values(m).sort((a, b) => b.n - a.n).map(s => Object.assign(s, { avg: Calc.mean(s.rd) }));
+}
+function engTable(eng) {
+  if (!eng.length) return `<div class="state">${t('noEngData')}</div>`;
+  const acts = ACTIONS;
+  return `<div class="scroll-x"><table class="rtable"><thead><tr><th>${t('engineer')}</th><th class="num">${t('actionsCount')}</th><th class="num">${t('avgReply')}</th>${acts.map(a => `<th class="num" title="${esc(a)}">${esc(actShort(a))}</th>`).join('')}</tr></thead>
+  <tbody>${eng.map(s => `<tr><td><b>${esc(s.e)}</b></td><td class="num">${s.n}</td><td class="num">${n1(s.avg)}</td>${acts.map(a => `<td class="num">${s.by[a] || 0}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+/* =====================================================================
+   18) ADMIN — KPI section
+   ===================================================================== */
+function renderKpi() {
+  const { from, to } = S.range, list = S.requests, P = Calc.period(list, from, to);
+  const os = list.filter(Calc.isOut);
+  const overdue = os.filter(r => (Calc.waitDays(r) || 0) > 7).length;
+  const bIn = Calc.countBy(P.inR, r => r.building), pIn = Calc.countBy(P.inR, r => r.pkg);
+  const top = o => { const e = Object.entries(o).sort((a, b) => b[1] - a[1])[0]; return e ? e : null; };
+  const tb = top(bIn), tp = top(pIn);
+  const eng = engStats(P.outR);
+  const chg = P.backlogEnd - P.backlogStart;
+  const card = (lbl, val, formula, cls = '', hint = '') => `<div class="kpi ${cls}"><div class="lbl">${lbl}</div><div class="val">${val}</div>${hint ? `<div class="hint">${hint}</div>` : ''}<div class="formula">${formula}</div></div>`;
+  const rrrBy = field => {
+    const m = {};
+    P.outR.forEach(r => { const k = r[field] || '—'; const s = m[k] = m[k] || { k, ap: 0, rw: 0, n: 0 }; s.n++; if (Calc.isApproval(r.latestAction)) s.ap++; if (Calc.isRework(r.latestAction)) s.rw++; });
+    const rows = Object.values(m).sort((a, b) => a.k.localeCompare(b.k));
+    if (!rows.length) return `<div class="state">${t('noData')}</div>`;
+    return `<div class="tbl-wrap" style="box-shadow:none"><table class="rtable"><thead><tr><th>${t(field === 'pkg' ? 'package' : 'discipline')}</th><th class="num">${t('replied')}</th><th class="num">${actShort('Revise & Resubmit')} + ${actShort('Rejected')}</th><th class="num">${t('rate')}</th></tr></thead>
+    <tbody>${rows.map(s => { const p = Calc.pct(s.rw, s.ap + s.rw); return `<tr><td><b>${esc(s.k)}</b></td><td class="num">${s.n}</td><td class="num">${s.rw}</td><td class="num">${p === null ? '—' : `<span class="badge ${p > 30 ? 'b-out' : p > 15 ? 'b-amb' : 'b-rep'}">${pc(p)}</span>`}</td></tr>`; }).join('')}</tbody></table></div>`;
+  };
+  const avgAge = Calc.mean(os.map(Calc.waitDays));
+  $('#main').innerHTML = `
+  <div class="page-title"><div><h2>${t('kpiTitle')}</h2><div class="sub ltr">${from} → ${to} · ${P.nDays} ${t('days')}</div></div>
+    <div class="no-print"><button class="btn navy" type="button" data-action="print">🖨 ${t('print')}</button></div></div>
+  ${rangeToolbar()}
+  <div class="kpis">
+    ${card(t('replyRate'), pc(P.replyRate), 'replied of IN ÷ IN in period × 100', 'green')}
+    ${card(t('avgTurn'), n1(P.avg), 'mean(OUT date − IN date) of OUT in period')}
+    ${card(t('median'), n1(P.med), 'median(OUT − IN) of OUT in period')}
+    ${card(t('within3'), pc(P.w3), 'count(reply ≤ 3 d) ÷ OUT × 100', 'green')}
+    ${card(t('within7'), pc(P.w7), 'count(reply ≤ 7 d) ÷ OUT × 100', 'green')}
+    ${card(t('fta'), pc(P.fta.pct), '(Approved + Approved w/ Comments) ÷ (those + R&R + Rejected)', 'green', P.fta.ap + ' / ' + (P.fta.ap + P.fta.rw))}
+    ${card(t('rrr'), pc(P.fta.pct === null ? null : 100 - P.fta.pct), '(R&R + Rejected) ÷ (Approved + AwC + R&R + Rejected)', 'red')}
+    ${card(t('cancelRate'), pc(P.cancel), 'Cancelled ÷ OUT in period × 100')}
+    ${card(t('thrDay'), n1(P.out / P.nDays), 'OUT in period ÷ days in period', 'orange')}
+    ${card(t('intakeDay'), n1(P.in / P.nDays), 'IN in period ÷ days in period', 'orange')}
+    ${card(t('outstandingNow'), os.length, 'count(status = OUTSTANDING) now', 'red')}
+    ${card(t('backlogChg'), (chg > 0 ? '▲ +' : chg < 0 ? '▼ ' : '') + chg, 'backlog at end − backlog at start', chg > 0 ? 'red' : 'green', P.backlogStart + ' → ' + P.backlogEnd)}
+    ${card(t('overduePct'), pc(Calc.pct(overdue, os.length)), 'outstanding > 7 d ÷ outstanding × 100', 'amber', overdue + ' / ' + os.length)}
+    ${card(t('avgAge'), n1(avgAge), 'mean(today − IN) of outstanding', 'amber')}
+    ${card(t('busiestB'), tb ? esc(tb[0]) : '—', 'max count(IN) by Building', '', tb ? tb[1] + ' ' + t('IN') : '')}
+    ${card(t('busiestP'), tp ? esc(tp[0]) : '—', 'max count(IN) by Package', '', tp ? tp[1] + ' ' + t('IN') : '')}
+    ${card(t('activeEng'), eng.length, 'distinct Action By with OUT in period')}
+    ${card(t('workload'), n1(eng.length ? P.out / eng.length : null), 'OUT in period ÷ active engineers')}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>${t('backlogTrend')}</h3><div class="chart-box"><canvas id="chBack" role="img" aria-label="${t('backlogTrend')}"></canvas></div></div>
+    <div class="card"><h3>${t('workloadEng')}</h3><div class="chart-box">${eng.length ? `<canvas id="chEng" role="img" aria-label="${t('workloadEng')}"></canvas>` : `<div class="state">${t('noEngData')}</div>`}</div></div>
+    <div class="card"><h3>${t('rrrByPkg')}</h3>${rrrBy('pkg')}</div>
+    <div class="card"><h3>${t('rrrByDisc')}</h3>${rrrBy('discipline')}</div>
+  </div>`;
+  bindRange(renderKpi);
+  let days = Calc.days(from, to); if (days.length > 120) days = days.slice(-120);
+  const td = Calc.todayStr();
+  mkChart('chBack', { type: 'line', data: { labels: days.map(d => d.slice(5)), datasets: [{ label: t('Outstanding'), data: days.map(d => d >= td ? os.length : Calc.backlogAt(list, d)), borderColor: C.red, backgroundColor: 'rgba(214,69,69,.12)', fill: true, tension: .3, pointRadius: 2 }] },
+    options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { reverse: LANG === 'ar' } } } });
+  if (eng.length) mkChart('chEng', { type: 'bar', data: { labels: eng.map(e => e.e), datasets: ACTIONS.map((a, i) => ({ label: actShort(a), data: eng.map(e => e.by[a] || 0), backgroundColor: [C.green, '#6cc08f', C.amber, C.red, C.steel][i] })) },
+    options: { indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, reverse: LANG === 'ar' }, y: { stacked: true, position: LANG === 'ar' ? 'right' : 'left' } } } });
+}
+
+/* =====================================================================
+   19) ADMIN — weekly / monthly report
+   ===================================================================== */
+function reportPeriod() {
+  const R = S.rep;
+  if (R.kind === 'week') {
+    const s = weekStart(Calc.parse(R.day) || Calc.today()), e = Calc.addDays(s, 6);
+    return { from: Calc.fmt(s), to: Calc.fmt(e), pFrom: Calc.fmt(Calc.addDays(s, -7)), pTo: Calc.fmt(Calc.addDays(s, -1)) };
+  }
+  const s = new Date(R.year, R.month, 1), e = new Date(R.year, R.month + 1, 0);
+  const ps = new Date(R.year, R.month - 1, 1), pe = new Date(R.year, R.month, 0);
+  return { from: Calc.fmt(s), to: Calc.fmt(e), pFrom: Calc.fmt(ps), pTo: Calc.fmt(pe) };
+}
+function arrow(cur, prev, higherIsGood = true, fmt = v => v) {
+  if (cur === null || prev === null || cur === undefined || prev === undefined || isNaN(cur) || isNaN(prev)) return '<span class="arrow-eq">—</span>';
+  const d = cur - prev; if (Math.abs(d) < 1e-9) return '<span class="arrow-eq">＝ 0</span>';
+  const good = (d > 0) === higherIsGood;
+  return `<span class="${good ? 'arrow-up' : 'arrow-dn'}">${d > 0 ? '▲ +' : '▼ '}${fmt(d)}</span>`;
+}
+function buildReport() {
+  const pr = reportPeriod(), list = S.requests;
+  const P = Calc.period(list, pr.from, pr.to), Q = Calc.period(list, pr.pFrom, pr.pTo);
+  const inF = r => Calc.inRange(r.inDate, pr.from, pr.to), outF = r => Calc.isReplied(r) && Calc.inRange(r.outDate, pr.from, pr.to);
+  const byPkg = Calc.groupIO(list, 'pkg', inF, outF), byDisc = Calc.groupIO(list, 'discipline', inF, outF);
+  // outstanding at period end (open now if the period reaches today)
+  const endOpen = pr.to >= Calc.todayStr();
+  const endDay = Calc.parse(endOpen ? Calc.todayStr() : pr.to);
+  const osList = list.filter(r => {
+    const i = Calc.key(r.inDate); if (!i || i > pr.to) return false;
+    if (Calc.isOut(r)) return true; const o = Calc.key(r.outDate); return !!o && o > pr.to;
+  }).map(r => ({ r, d: Calc.diff(Calc.parse(r.inDate), endDay) })).sort((a, b) => (b.d || 0) - (a.d || 0));
+  const over = osList.filter(x => (x.d || 0) > 7);
+  // observations
+  const obs = [];
+  if (Q.in > 0 && P.in !== Q.in) obs.push(t('obsIn', { dir: t(P.in > Q.in ? 'up' : 'down'), p: Math.round(Math.abs(P.in - Q.in) / Q.in * 100), a: Q.in, b: P.in }));
+  else if (P.in === Q.in) obs.push(t('obsInSame', { a: P.in }));
+  if (P.out >= P.in && P.out > 0) obs.push(t('obsBalance')); else if (P.in > P.out) obs.push(t('obsGrow', { n: P.in - P.out }));
+  const busy = byPkg.slice().sort((a, b) => b.in - a.in)[0]; if (busy && busy.in) obs.push(t('obsBusy', { p: busy.k, n: busy.in }));
+  const discAvg = {}; P.outR.forEach(r => { const k = r.discipline || '—'; (discAvg[k] = discAvg[k] || []).push(Calc.replyDays(r)); });
+  const slowD = Object.entries(discAvg).map(([k, v]) => [k, Calc.mean(v)]).filter(x => x[1] !== null).sort((a, b) => b[1] - a[1])[0];
+  if (slowD) obs.push(t('obsSlow', { d: slowD[0], n: n1(slowD[1]) }));
+  if (P.avg !== null) obs.push(t('obsAvg', { n: n1(P.avg) }));
+  if (P.fta.pct !== null) obs.push(t('obsFta', { p: Math.round(P.fta.pct) }));
+  obs.push(over.length ? t('obsOver', { n: over.length, c: over[0].r.code, d: over[0].d }) : t('obsNoOver'));
+  return { pr, P, Q, byPkg, byDisc, osList, over, obs };
+}
+function renderReports() {
+  const R = S.rep, td = Calc.today();
+  const months = Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long' }));
+  const years = []; for (let y = td.getFullYear() - 3; y <= td.getFullYear(); y++) years.push(y);
+  const rep = buildReport(), { pr, P, Q } = rep;
+  const title = (R.kind === 'week' ? t('weekly') : t('monthly'));
+  const row = (lbl, c, p, good, fmt = v => v, df) => `<tr><td>${lbl}</td><td class="num">${fmt(c)}</td><td class="num">${fmt(p)}</td><td class="num">${arrow(c, p, good, df || (v => Math.round(v * 10) / 10))}</td></tr>`;
+  $('#main').innerHTML = `
+  <div class="subtabs no-print" role="tablist">
+    <button type="button" role="tab" data-repkind="week" aria-selected="${R.kind === 'week'}">${t('weekly')}</button>
+    <button type="button" role="tab" data-repkind="month" aria-selected="${R.kind === 'month'}">${t('monthly')}</button></div>
+  <div class="toolbar card no-print">
+    ${R.kind === 'week'
+      ? `<div class="field" style="max-width:220px"><label for="rDay">${t('pickWeek')}</label><input class="input ltr" type="date" id="rDay" value="${esc(R.day)}"></div>`
+      : `<div class="field" style="max-width:200px"><label for="rMon">${t('month')}</label><select class="input" id="rMon">${months.map((m, i) => `<option value="${i}" ${i === R.month ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+         <div class="field" style="max-width:140px"><label for="rYear">${t('year')}</label><select class="input" id="rYear">${years.map(y => `<option ${y === R.year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>`}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto">
+      <button class="btn navy" type="button" data-action="print">🖨 ${t('print')}</button>
+      <button class="btn sec" type="button" id="rCopy">📋 ${t('copyText').replace(/summary |الملخص /, '')}</button>
+      <button class="btn sec" type="button" id="rCsv">⬇ ${t('downloadCsv')}</button></div>
+  </div>
+  <article class="report" aria-label="${esc(title)}">
+    <div class="rhead"><div><h2>${title}</h2><div class="ltr" style="color:var(--muted);font-weight:700">${pr.from} → ${pr.to}</div>
+      <small style="color:var(--muted)">${t('prevPeriod')}: <span class="ltr">${pr.pFrom} → ${pr.pTo}</span> · ${t('generated')}: <span class="ltr">${Calc.todayStr()}</span>${S.demo ? ' · DEMO' : ''}</small></div>
+      <img src="${ICON_SVG_URI}" alt=""></div>
+    <div class="kpis">
+      <div class="kpi orange"><div class="lbl">${t('totalIn')}</div><div class="val">${P.in}</div><div class="hint">${arrow(P.in, Q.in, true)}</div></div>
+      <div class="kpi green"><div class="lbl">${t('totalOut')}</div><div class="val">${P.out}</div><div class="hint">${arrow(P.out, Q.out, true)}</div></div>
+      <div class="kpi red"><div class="lbl">${t('outAtEnd')}</div><div class="val">${rep.osList.length}</div></div>
+      <div class="kpi"><div class="lbl">${t('avgReply')}</div><div class="val">${n1(P.avg)}</div><div class="hint">${arrow(P.avg, Q.avg, false, v => n1(v))}</div></div>
+    </div>
+    <h4>${t('headline')}</h4>
+    <div class="tbl-wrap" style="box-shadow:none;border:1px solid var(--line)"><table class="rtable cmp-tbl"><thead><tr><th>${t('metric')}</th><th class="num">${t('period')}</th><th class="num">${t('prevPeriod')}</th><th class="num">${t('change')}</th></tr></thead><tbody>
+      ${row(t('totalIn'), P.in, Q.in, true)}${row(t('totalOut'), P.out, Q.out, true)}
+      ${row(t('avgTurn'), P.avg, Q.avg, false, n1)}${row(t('median'), P.med, Q.med, false, n1)}
+      ${row(t('replyRate'), P.replyRate, Q.replyRate, true, pc, v => Math.round(v) + '%')}
+      ${row(t('within7'), P.w7, Q.w7, true, pc, v => Math.round(v) + '%')}
+      ${row(t('ftaShort'), P.fta.pct, Q.fta.pct, true, pc, v => Math.round(v) + '%')}
+      ${row(t('outAtEnd'), P.backlogEnd, Q.backlogEnd, false)}
+    </tbody></table></div>
+    <div class="grid g2">
+      <div><h4>${t('byPackage')}</h4>${ioTable(rep.byPkg, t('package'))}</div>
+      <div><h4>${t('byDiscipline')}</h4>${ioTable(rep.byDisc, t('discipline'))}</div>
+    </div>
+    <h4>${t('observations')}</h4><ul class="obs">${rep.obs.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
+    <h4>${t('outList')}</h4>
+    ${rep.osList.length ? `<div class="tbl-wrap cards" style="box-shadow:none"><table class="rtable cards"><thead><tr><th>${t('code')}</th><th>${t('package')}</th><th>${t('building')}</th><th>${t('discipline')}</th><th>${t('inDate')}</th><th class="num">${t('days')}</th></tr></thead>
+    <tbody>${rep.osList.map(x => `<tr><td class="full" data-label="${t('code')}"><span class="code">${esc(x.r.code)}</span></td><td data-label="${t('package')}">${dash(x.r.pkg)}</td><td data-label="${t('building')}">${dash(x.r.building)}</td><td data-label="${t('discipline')}">${dash(x.r.discipline)}</td><td data-label="${t('inDate')}"><span class="ltr">${dash(x.r.inDate)}</span></td><td class="num" data-label="${t('days')}">${daysBadge(x.d)}</td></tr>`).join('')}</tbody></table></div>` : `<p>${t('none')}</p>`}
+  </article>`;
+  $$('[data-repkind]').forEach(b => b.addEventListener('click', () => { S.rep.kind = b.dataset.repkind; renderReports(); }));
+  if ($('#rDay')) $('#rDay').addEventListener('change', e => { if (Calc.parse(e.target.value)) { S.rep.day = e.target.value; renderReports(); } });
+  if ($('#rMon')) { $('#rMon').addEventListener('change', e => { S.rep.month = +e.target.value; renderReports(); }); $('#rYear').addEventListener('change', e => { S.rep.year = +e.target.value; renderReports(); }); }
+  $('#rCopy').addEventListener('click', () => copyText(reportText(rep, title)));
+  $('#rCsv').addEventListener('click', () => {
+    const rows = [['Code', 'Description', 'Package', 'Building', 'Discipline', 'Rev', 'IN', 'OUT', 'Days', 'Status', 'Latest Action', 'Action By']];
+    S.requests.filter(r => Calc.inRange(r.inDate, pr.from, pr.to) || (Calc.isReplied(r) && Calc.inRange(r.outDate, pr.from, pr.to)) || rep.osList.some(x => x.r === r))
+      .forEach(r => rows.push([r.code, r.description, r.pkg, r.building, r.discipline, r.rev, r.inDate, r.outDate, Calc.isOut(r) ? Calc.waitDays(r) : Calc.replyDays(r), Calc.isOut(r) ? 'OUTSTANDING' : 'REPLIED', r.latestAction, r.actionBy]));
+    downloadCsv(rows, `WIR_${R.kind === 'week' ? 'weekly' : 'monthly'}_${pr.from}_${pr.to}.csv`);
+  });
+}
+function reportText(rep, title) {
+  const { pr, P, Q } = rep, sign = (c, p) => (c === null || p === null) ? '' : c > p ? ' ⬆️' : c < p ? ' ⬇️' : ' ➖';
+  const L2 = [`📊 *${title}* — WIR`, `📅 ${pr.from} → ${pr.to}`, '',
+    `${t('totalIn')}: ${P.in}${sign(P.in, Q.in)} (${t('prevPeriod')} ${Q.in})`,
+    `${t('totalOut')}: ${P.out}${sign(P.out, Q.out)} (${t('prevPeriod')} ${Q.out})`,
+    `${t('outAtEnd')}: ${rep.osList.length}`, `${t('avgReply')}: ${n1(P.avg)}`, `${t('ftaShort')}: ${pc(P.fta.pct)}`, '',
+    `*${t('byPackage')}*`];
+  rep.byPkg.forEach(r => L2.push(`▪️ ${r.k}: ${t('IN')} ${r.in} | ${t('OUT')} ${r.out} | ${t('Outstanding')} ${r.os}`));
+  L2.push('', `*${t('observations')}*`); rep.obs.forEach(o => L2.push('• ' + o));
+  return L2.join('\n');
+}
+
+/* =====================================================================
+   20) GLOBAL EVENT WIRING
+   ===================================================================== */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-action]');
+  if (a) {
+    const act = a.dataset.action;
+    if (act === 'lang') { LANG = LANG === 'ar' ? 'en' : 'ar'; store.set('wir_lang', LANG); applyLang(); }
+    else if (act === 'logout') logout();
+    else if (act === 'refresh') { if (S.role) loadData(); }
+    else if (act === 'print') window.print();
+    return;
+  }
+  const v = e.target.closest('[data-view]'); if (v) { go(v.dataset.view); return; }
+  const ac = e.target.closest('[data-act-code]'); if (ac) { openActionForm(ac.dataset.actCode); return; }
+  const st = e.target.closest('[data-sumtab]'); if (st) { S.sumTab = st.dataset.sumtab; renderSummary(); }
+});
+$('#loginForm').addEventListener('submit', doLogin);
+$('#demoBtn').addEventListener('click', startDemo);
+$('#pwToggle').addEventListener('click', () => {
+  const i = $('#pw'), show = i.type === 'password'; i.type = show ? 'text' : 'password';
+  $('#pwToggle').setAttribute('aria-pressed', String(show)); i.focus();
+});
+$('#settingsBtn').addEventListener('click', () => {
+  const box = $('#settingsBox'), open = box.classList.toggle('hidden') === false;
+  $('#settingsBtn').setAttribute('aria-expanded', String(open)); if (open) $('#apiUrlInput').focus();
+});
+$('#saveUrlBtn').addEventListener('click', () => {
+  const v = $('#apiUrlInput').value.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { toast(t('urlBad'), 'err'); return; }
+  store.set('wir_api_url', v); updateUrlState(); toast(t('urlSaved'), 'ok');
+});
+$('#clearUrlBtn').addEventListener('click', () => { store.del('wir_api_url'); updateUrlState(); });
+
+/* ---------- Boot ---------- */
+installIcons();
+applyLang();
+if (!apiUrl()) { $('#settingsBox').classList.remove('hidden'); $('#settingsBtn').setAttribute('aria-expanded', 'true'); }
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+</body>
+</html>

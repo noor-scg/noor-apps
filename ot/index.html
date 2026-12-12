@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night Shift OT</title>
+<meta name="theme-color" content="#1a1446">
+<meta name="application-name" content="OT Tracker">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OT Tracker">
+<meta name="format-detection" content="telephone=no">
+<!--PWA-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   CORE STYLES (shared by the site apps)
+   ===================================================================== */
+:root{
+  --brand:#0B1F3A; --brand2:#1F3864; --accent:#F28C28; --accent-d:#d9761a; --accent-soft:#fff3e6;
+  --bg:#E9EDF2; --card:#fff; --ink:#13213a; --muted:#5f6d80; --line:#dbe1e9;
+  --green:#169a55; --green-bg:#e2f5ea; --red:#d33f49; --red-bg:#fbe6e8;
+  --amber:#c08400; --amber-bg:#fff3d1; --blue:#2f6fdb; --blue-bg:#e5eefc; --violet:#7a5cf0;
+  --radius:16px; --shadow:0 1px 2px rgba(11,31,58,.06),0 8px 26px rgba(11,31,58,.08);
+  --font:'Cairo','Inter',system-ui,sans-serif;
+}
+html[lang="en"]{--font:'Inter','Cairo',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ltr{direction:ltr;unicode-bidi:embed;display:inline-block}
+.num-f{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+
+/* ---------- Buttons & inputs ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;background:var(--accent);color:#fff;font-weight:700;cursor:pointer;transition:background .15s,transform .08s,box-shadow .15s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--accent-d);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.sec{background:#fff;color:var(--brand);border-color:var(--line)}
+.btn.sec:hover{background:#f3f5f9}
+.btn.ghost{background:transparent;color:inherit;border-color:rgba(255,255,255,.25)}
+.btn.ghost:hover{background:rgba(255,255,255,.12);box-shadow:none}
+.btn.navy{background:var(--brand2)} .btn.navy:hover{background:var(--brand)}
+.btn.green{background:var(--green)} .btn.green:hover{background:#0f7f45}
+.btn.red{background:var(--red)} .btn.red:hover{background:#b3303a}
+.btn.sm{min-height:36px;padding:0 12px;font-size:.88em;border-radius:10px}
+.btn.block{width:100%}
+.iconbtn{border:0;background:#eef1f6;width:40px;height:40px;border-radius:10px;cursor:pointer;font-size:1.1em;display:inline-flex;align-items:center;justify-content:center}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.lbl{font-weight:700;font-size:.85em;color:var(--muted)}
+.input{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s;font-size:16px}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);outline:none}
+textarea.input{min-height:84px;resize:vertical}
+.req::after{content:" *";color:var(--red)}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-grid .span2{grid-column:1/-1}
+.err-line{min-height:20px;color:var(--red);font-weight:700;font-size:.9em}
+.hint-line{font-size:.82em;color:var(--muted)}
+
+/* ---------- Login ---------- */
+#login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background-color:var(--brand);
+  background-image:radial-gradient(circle at 15% 10%,color-mix(in srgb,var(--accent) 30%,transparent) 0,transparent 40%),radial-gradient(circle at 90% 90%,color-mix(in srgb,var(--brand2) 90%,#fff 10%) 0,transparent 45%),linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,80px 80px,80px 80px,16px 16px,16px 16px}
+.login-card{width:100%;max-width:440px;background:#fff;border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.4);overflow:hidden}
+.login-head{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;padding:28px 24px 24px;text-align:center;position:relative}
+.login-head img{width:78px;height:78px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.login-head h1{margin:12px 0 0;font-size:1.55em;letter-spacing:.01em;line-height:1.2}
+.login-head p{margin:4px 0 0;opacity:.82;font-size:.92em}
+.login-head .lang-btn{position:absolute;top:12px;inset-inline-end:12px}
+.login-body{padding:22px;display:flex;flex-direction:column;gap:16px}
+.seg{display:grid;gap:6px;background:#eef1f6;padding:5px;border-radius:14px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;border-radius:10px;cursor:pointer;font-weight:700;color:var(--muted);transition:all .15s;text-align:center;font-size:.85em;line-height:1.15;padding:4px}
+.seg label .ico{font-size:1.25em}
+.seg input:checked+label{background:#fff;color:var(--brand);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.seg input:focus-visible+label{outline:3px solid var(--accent)}
+.pw-wrap{position:relative}
+.pw-wrap .input{padding-inline-end:52px}
+.pw-toggle{position:absolute;top:0;inset-inline-end:0;height:46px;width:48px;border:0;background:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.shake{animation:shake .45s}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+.login-msg{min-height:22px;color:var(--red);font-weight:700;font-size:.92em;text-align:center}
+.login-foot{display:flex;justify-content:space-between;gap:10px;padding:0 22px 18px;flex-wrap:wrap;align-items:center}
+.linkbtn{background:none;border:0;color:var(--brand2);font-weight:700;cursor:pointer;padding:8px 4px;min-height:40px}
+.demo-btn{border:2px dashed var(--accent);background:var(--accent-soft);color:var(--accent-d)}
+.demo-btn:hover{background:color-mix(in srgb,var(--accent) 18%,#fff)}
+.settings-box{background:#f5f7fa;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+
+/* ---------- Header / nav ---------- */
+header.top{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,var(--brand),color-mix(in srgb,var(--brand) 88%,var(--brand2)));color:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25);padding-top:env(safe-area-inset-top)}
+.top-row{display:flex;align-items:center;gap:12px;padding:10px 16px;max-width:1440px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{width:40px;height:40px;border-radius:11px}
+.brand b{font-size:1.08em;white-space:nowrap}
+.brand small{display:block;opacity:.72;font-size:.75em;line-height:1.1}
+.top-actions{margin-inline-start:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.upd{font-size:.78em;opacity:.8;white-space:nowrap}
+nav.tabs{display:flex;gap:4px;padding:0 12px 9px;max-width:1440px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;background:transparent;border:0;color:rgba(255,255,255,.76);padding:8px 14px;min-height:40px;border-radius:10px;cursor:pointer;font-weight:700;transition:all .15s;display:inline-flex;gap:6px;align-items:center}
+nav.tabs button:hover{background:rgba(255,255,255,.1);color:#fff}
+nav.tabs button[aria-current="page"]{background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.demo-ribbon{position:fixed;top:18px;inset-inline-start:-46px;z-index:100;background:var(--accent);color:#fff;font-weight:800;letter-spacing:.2em;padding:4px 52px;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;font-family:Inter,sans-serif;font-size:.82em}
+html[dir="ltr"] .demo-ribbon{transform:rotate(-45deg)}
+html[dir="rtl"] .demo-ribbon{transform:rotate(45deg)}
+.demo-bar{background:var(--accent);color:#fff;text-align:center;font-weight:700;font-size:.82em;padding:3px 10px}
+
+/* ---------- Layout ---------- */
+main{max-width:1440px;margin:0 auto;padding:18px 16px 70px}
+.page-title{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.page-title h2{margin:0;font-size:1.4em;line-height:1.25}
+.page-title .sub{color:var(--muted);font-size:.9em}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;min-width:0}
+.card>h3,.card .h3{margin:0 0 12px;font-size:1.02em;color:var(--brand);display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.grid>*{min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g32{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.mt{margin-top:14px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));margin-bottom:14px}
+.kpi{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px 12px;position:relative;min-width:0;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--brand2)}
+.kpi .lbl{color:var(--muted);font-weight:700;font-size:.82em;display:flex;gap:6px;align-items:center}
+.kpi .val{font-size:1.85em;font-weight:800;line-height:1.2;font-family:Inter,sans-serif;color:var(--brand);margin-top:2px;overflow-wrap:anywhere}
+.kpi .val small{font-size:.45em;font-weight:700;color:var(--muted)}
+.kpi .hint{font-size:.78em;color:var(--muted);overflow-wrap:anywhere}
+.kpi .formula{margin-top:7px;font-size:.72em;color:#7b8796;border-top:1px dashed var(--line);padding-top:6px;font-family:Inter,sans-serif;direction:ltr;text-align:left}
+.kpi.big .val{font-size:2.4em}
+.kpi.green::before{background:var(--green)} .kpi.green .val{color:var(--green)}
+.kpi.red::before{background:var(--red)} .kpi.red .val{color:var(--red)}
+.kpi.amber::before{background:var(--amber)} .kpi.amber .val{color:var(--amber)}
+.kpi.accent::before{background:var(--accent)}
+.kpi.blue::before{background:var(--blue)} .kpi.blue .val{color:var(--blue)}
+.kpi.violet::before{background:var(--violet)} .kpi.violet .val{color:var(--violet)}
+.kpi .spark{position:absolute;inset-inline-end:10px;top:12px;opacity:.9}
+.hero{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;border-radius:20px;padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden;margin-bottom:14px}
+.hero::after{content:"";position:absolute;inset:auto -60px -80px auto;width:240px;height:240px;border-radius:50%;background:color-mix(in srgb,var(--accent) 35%,transparent);filter:blur(10px)}
+.hero h2{margin:0;font-size:1.35em}
+.hero .sub{opacity:.85}
+.hero .stat{font-family:Inter,sans-serif;font-size:2.6em;font-weight:800;line-height:1.1}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.toolbar .field{flex:1 1 150px}
+.toolbar .field.wide{flex:2 1 230px}
+.toolbar .field.narrow{flex:0 1 160px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer;font-weight:700;font-size:.86em;transition:all .12s}
+.chip:hover{border-color:var(--brand2)}
+.chip[aria-pressed="true"]{background:var(--brand2);color:#fff;border-color:var(--brand2)}
+.count-line{color:var(--muted);font-size:.88em;margin:0 0 10px}
+.subtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.subtabs button{border:1px solid var(--line);background:#fff;border-radius:11px;padding:8px 14px;min-height:40px;font-weight:700;cursor:pointer}
+.subtabs button[aria-selected="true"]{background:var(--brand2);color:#fff;border-color:var(--brand2)}
+
+/* ---------- Tables (cards on phones) ---------- */
+.tbl-wrap{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.tbl-wrap.flat{box-shadow:none;border:1px solid var(--line)}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.rtable{width:100%;border-collapse:collapse}
+.rtable th,.rtable td{padding:10px 12px;text-align:start;border-bottom:1px solid #edf0f4;vertical-align:middle}
+.rtable th{background:#f3f5f9;font-size:.78em;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:800;white-space:nowrap}
+.rtable tbody tr:hover{background:#fafbfd}
+.rtable tfoot td{font-weight:800;background:#f3f5f9}
+.rtable .n{text-align:center;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rtable .sel{width:42px;text-align:center}
+.rtable input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand2)}
+@media (max-width:760px){
+  .rtable.cards thead{display:none}
+  .rtable.cards,.rtable.cards tbody,.rtable.cards tfoot{display:block;width:100%}
+  .tbl-wrap.cards{background:transparent;box-shadow:none;border:0}
+  .rtable.cards tr{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;background:#fff;border-radius:14px;box-shadow:var(--shadow);margin-bottom:10px;padding:8px 14px}
+  .rtable.cards td{display:flex;flex-direction:column;align-items:flex-start;gap:0;border:0;padding:5px 0;text-align:start;font-size:.93em;min-width:0;overflow-wrap:anywhere}
+  .rtable.cards td::before{content:attr(data-label);font-weight:800;color:var(--muted);font-size:.74em}
+  .rtable.cards td.full,.rtable.cards td.act{grid-column:1/-1}
+  .rtable.cards td.act{flex-direction:row;gap:8px;padding-top:8px}
+  .rtable.cards td.act::before,.rtable.cards td.sel::before{display:none}
+  .rtable.cards td.act .btn{flex:1}
+  .rtable.cards td.n{text-align:start}
+  .rtable.cards tfoot tr{background:#f3f5f9}
+  .g2,.g3,.g32{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .kpi .val{font-size:1.55em}
+  .kpi.big .val{font-size:2em}
+  .brand small,.upd,.hide-sm{display:none}
+  .hero .stat{font-size:2.1em}
+}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:.76em;font-weight:800;white-space:nowrap}
+.b-green{background:var(--green-bg);color:#0d7340} .b-red{background:var(--red-bg);color:#a8232d}
+.b-amber{background:var(--amber-bg);color:#875c00} .b-blue{background:var(--blue-bg);color:#1f55b3}
+.b-grey{background:#eef1f6;color:#4b5868} .b-violet{background:#efeafe;color:#5b3fd0}
+.pill-n{font-weight:800;font-family:Inter,sans-serif;padding:3px 10px;border-radius:8px;background:#eef1f6;display:inline-block;min-width:42px;text-align:center}
+.pill-n.amber{background:var(--amber-bg);color:#875c00} .pill-n.red{background:var(--red-bg);color:#a8232d} .pill-n.green{background:var(--green-bg);color:#0d7340}
+.code{font-family:Inter,ui-monospace,monospace;font-weight:700;font-size:.85em;direction:ltr;unicode-bidi:embed;color:var(--brand2);overflow-wrap:anywhere}
+.bar{height:10px;background:#e8ecf2;border-radius:99px;overflow:hidden;min-width:60px}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--brand2);transition:width .5s}
+.hbars{display:flex;flex-direction:column;gap:9px}
+.hbar{display:grid;grid-template-columns:minmax(80px,170px) 1fr auto;gap:10px;align-items:center;font-size:.9em}
+.hbar .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.hbar .v{font-family:Inter,sans-serif;font-weight:800;min-width:46px;text-align:end}
+
+/* ---------- Skeleton / states ---------- */
+.skel{background:linear-gradient(90deg,#e2e7ee 25%,#f1f3f6 37%,#e2e7ee 63%);background-size:400% 100%;animation:sk 1.3s ease infinite;border-radius:12px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.skel-row{height:64px;margin-bottom:10px} .skel-kpi{height:100px}
+.state{text-align:center;padding:36px 16px;color:var(--muted)}
+.state .ico{font-size:2.3em}
+.state h3{color:var(--ink);margin:8px 0 4px}
+
+/* ---------- Modal / sheet ---------- */
+.overlay{position:fixed;inset:0;background:rgba(8,18,35,.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .2s;backdrop-filter:blur(3px)}
+.overlay.show{opacity:1}
+.modal{background:#fff;border-radius:20px;width:100%;max-width:620px;max-height:92vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.4);transform:translateY(20px);transition:transform .22s}
+.modal.wide{max-width:900px}
+.overlay.show .modal{transform:none}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+.modal-head h3{margin:0;font-size:1.08em;color:var(--brand)}
+.modal-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px 18px;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;border-top:1px solid #f0f2f5}
+@media (max-width:600px){
+  .overlay{align-items:flex-end;padding:0}
+  .modal{border-radius:22px 22px 0 0;max-height:94vh;transform:translateY(100%)}
+  .modal-foot .btn{flex:1}
+  .modal-foot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}
+.confirm-box{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,#fff);border-radius:14px;padding:14px;font-weight:700}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;background:#f5f7fa;border-radius:14px;padding:12px 14px;font-size:.92em}
+.detail-grid>div>span:first-child{display:block;color:var(--muted);font-size:.78em;font-weight:800}
+.detail-grid .span2{grid-column:1/-1}
+
+/* ---------- Toasts / progress ---------- */
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;width:min(92vw,440px);pointer-events:none}
+.toast{background:var(--brand);color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.3);font-weight:700;animation:tin .25s ease;pointer-events:auto}
+.toast.ok{background:var(--green)} .toast.err{background:var(--red)} .toast.warn{background:#a06d00}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.progress{height:12px;background:#e6eaf0;border-radius:999px;overflow:hidden}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#fff));width:0;transition:width .25s}
+
+/* ---------- Charts / reports ---------- */
+.chart-box{position:relative;height:290px}
+.chart-box.sm{height:220px}
+.chart-box.lg{height:340px}
+.legend-dots{display:flex;gap:12px;flex-wrap:wrap;font-size:.82em;color:var(--muted)}
+.legend-dots i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
+.report{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+.report .rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:3px solid var(--accent);padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap}
+.report .rhead img{width:54px;height:54px;border-radius:12px}
+.report h2{margin:0;color:var(--brand)}
+.report h4{margin:20px 0 8px;color:var(--brand2)}
+.report ul.obs{margin:0;padding-inline-start:20px}
+.report ul.obs li{margin-bottom:6px}
+.sign-row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:34px}
+.sign-row div{border-top:1px solid #9aa5b4;padding-top:6px;text-align:center;font-weight:700;font-size:.88em;color:var(--muted)}
+.arrow-up{color:var(--green);font-weight:800} .arrow-dn{color:var(--red);font-weight:800} .arrow-eq{color:var(--muted);font-weight:800}
+.print-only{display:none}
+.heat td.hc{text-align:center;font-weight:800;font-family:Inter,sans-serif;min-width:40px;font-size:.88em}
+
+@media print{
+  @page{size:A4;margin:11mm}
+  body{background:#fff;font-size:11pt}
+  header.top,nav.tabs,.no-print,#toasts,.demo-ribbon,.overlay,.toolbar{display:none!important}
+  main{padding:0;max-width:none}
+  .card,.kpi,.tbl-wrap,.report,.hero{box-shadow:none;border:1px solid #ccd3dc}
+  .hero{background:#fff;color:var(--ink)}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .rtable.cards{display:table} .rtable.cards thead{display:table-header-group}
+  .rtable.cards tbody{display:table-row-group} .rtable.cards tr{display:table-row;box-shadow:none}
+  .rtable.cards td{display:table-cell} .rtable.cards td::before{display:none}
+  .print-only{display:block}
+  tr,.kpi,.card{page-break-inside:avoid}
+  .chart-box{height:230px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OT Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<div id="ribbon" class="demo-ribbon hidden" aria-hidden="true">DEMO</div>
+<section id="login" aria-label="Login"></section>
+<div id="shell" class="hidden">
+  <header class="top">
+    <div id="demoBar" class="demo-bar hidden"></div>
+    <div class="top-row">
+      <div class="brand"><img class="app-icon" alt="" width="40" height="40"><div><b>Night Shift OT</b><small id="roleLabel"></small></div></div>
+      <div class="top-actions">
+        <span class="upd" id="lastUpd" aria-live="polite"></span>
+        <button class="btn ghost sm" type="button" data-action="refresh" aria-label="Refresh"><span aria-hidden="true">⟳</span><span class="lbl-refresh hide-sm"></span></button>
+        <button class="btn ghost sm" type="button" data-action="lang" aria-label="Language">EN</button>
+        <button class="btn ghost sm" type="button" data-action="logout"><span aria-hidden="true">⎋</span><span class="lbl-logout hide-sm"></span></button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Main"></nav>
+  </header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+//META TITLE=Night Shift OT
+//META INSTALL=OT Tracker
+//META THEME=#1a1446
+//META FILE=OT_App.html
+/* =====================================================================
+   1) CONFIG — put your Apps Script Web app URL (ends with /exec) here,
+      or paste it once from ⚙ Settings on the login screen.
+   ===================================================================== */
+const API_URL = "https://script.google.com/macros/s/AKfycbxHGqDumrYJz8z22lvVaYgrbCZgr5V6D4W_yHUlJ7wMLTzS8Q4pKYrCe9BJbQXp4KUZ/exec";
+
+/* =====================================================================
+   2) APP ICON — replace this SVG to change the icon everywhere
+      (favicon, home-screen icon 180/192/512, login logo, reports)
+   ===================================================================== */
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2f8f"/><stop offset="1" stop-color="#1a1446"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <circle cx="380" cy="110" r="6" fill="#fff" opacity=".8"/><circle cx="430" cy="170" r="4" fill="#fff" opacity=".6"/><circle cx="120" cy="96" r="5" fill="#fff" opacity=".7"/>
+  <path d="M300 92a128 128 0 1 0 104 196A104 104 0 0 1 300 92z" fill="#F5A524"/>
+  <circle cx="236" cy="210" r="74" fill="none" stroke="#fff" stroke-width="18"/>
+  <path d="M236 168v46l30 18" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="452" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="120" fill="#fff" letter-spacing="6">OT</text>
+</svg>`;
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   CORE  (shared engine: login, roles, API, UI kit, charts, demo)
+   Everything app-specific lives in the APP object (see APP MODULE).
+   ===================================================================== */
+
+/* ---------- Storage: ONLY the API URL and language are stored ---------- */
+const store = {
+  get(k) { try { return localStorage.getItem(APP.id + '_' + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(APP.id + '_' + k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(APP.id + '_' + k); } catch (e) {} }
+};
+function apiUrl() {
+  if (API_URL && API_URL.indexOf('PUT_WEB_APP_URL_HERE') < 0) return API_URL;
+  return store.get('api_url') || '';
+}
+
+/* ---------- Translations (core words; the app adds its own) ---------- */
+const CORE_L = {
+  role: ['Role', 'الصلاحية'], password: ['Password', 'كلمة المرور'], login: ['Log in', 'تسجيل الدخول'],
+  tryDemo: ['▶ Try demo (fake data)', '▶ تجربة العرض (بيانات وهمية)'], settings: ['Settings', 'الإعدادات'],
+  apiUrl: ['Web app URL (Apps Script /exec)', 'رابط تطبيق الويب (Apps Script /exec)'],
+  apiUrlHelp: ['Paste once on this device. Saved locally; contains no password.', 'الصقه مرة واحدة على هذا الجهاز. يُحفظ محلياً ولا يحتوي على كلمة مرور.'],
+  save: ['Save', 'حفظ'], clear: ['Clear', 'مسح'], urlSaved: ['URL saved', 'تم حفظ الرابط'],
+  urlBad: ['URL must start with https://script.google.com/', 'يجب أن يبدأ الرابط بـ https://script.google.com/'],
+  urlOk: ['Server URL set', 'رابط الخادم مضبوط'], urlMissing: ['Server URL not set', 'رابط الخادم غير مضبوط'],
+  demoBar: ['DEMO MODE — fake data, nothing is sent to the server', 'وضع العرض — بيانات وهمية، لا يُرسل شيء للخادم'],
+  refresh: ['Refresh', 'تحديث'], logout: ['Log out', 'خروج'], updated: ['Updated', 'آخر تحديث'],
+  enterPw: ['Enter the password', 'أدخل كلمة المرور'], wrongPw: ['Wrong password', 'كلمة مرور خاطئة'],
+  tooMany: ['Too many wrong attempts. Try again in 10 minutes.', 'محاولات خاطئة كثيرة. حاول بعد 10 دقائق.'],
+  offline: ['You are offline. Check the connection and retry.', 'لا يوجد اتصال بالإنترنت. تحقق من الاتصال وأعد المحاولة.'],
+  network: ['Cannot reach the server. Check the URL / connection.', 'تعذر الوصول إلى الخادم. تحقق من الرابط أو الاتصال.'],
+  timeout: ['The server took too long. Please retry.', 'الخادم استغرق وقتاً طويلاً. أعد المحاولة.'],
+  badresp: ['Unexpected server response. Check the deployment.', 'رد غير متوقع من الخادم. تحقق من النشر.'],
+  serverErr: ['Server error', 'خطأ في الخادم'], nourl: ['Set the Web app URL in Settings first.', 'اضبط رابط تطبيق الويب من الإعدادات أولاً.'],
+  expired: ['Session expired. Please log in again.', 'انتهت الجلسة. سجّل الدخول مرة أخرى.'],
+  idleOut: ['Logged out after 20 minutes of inactivity.', 'تم تسجيل الخروج بعد 20 دقيقة من عدم النشاط.'],
+  notAllowed: ['Not allowed for this role', 'غير مسموح لهذه الصلاحية'], retry: ['Retry', 'إعادة المحاولة'],
+  loadFail: ['Could not load data', 'تعذر تحميل البيانات'], close: ['Close', 'إغلاق'], cancel: ['Cancel', 'إلغاء'],
+  confirm: ['Confirm', 'تأكيد'], next: ['Next', 'التالي'], back: ['Back', 'رجوع'], sending: ['Sending…', 'جارٍ الإرسال…'],
+  all: ['All', 'الكل'], choose: ['— choose —', '— اختر —'], search: ['Search', 'بحث'], total: ['Total', 'الإجمالي'],
+  from: ['From', 'من'], to: ['To', 'إلى'], today: ['Today', 'اليوم'], thisWeek: ['This week', 'هذا الأسبوع'],
+  thisMonth: ['This month', 'هذا الشهر'], lastMonth: ['Last month', 'الشهر الماضي'], last30: ['Last 30 days', 'آخر 30 يوم'],
+  last90: ['Last 90 days', 'آخر 90 يوم'], thisYear: ['This year', 'هذا العام'], allTime: ['All time', 'كل الفترات'],
+  print: ['Print / PDF', 'طباعة / PDF'], copyText: ['Copy as text', 'نسخ كنص'], csv: ['CSV', 'CSV'],
+  copied: ['Copied to clipboard', 'تم النسخ'], copyFail: ['Copy failed — select the text manually', 'فشل النسخ — حدد النص يدوياً'],
+  noData: ['No data for this selection', 'لا توجد بيانات لهذا الاختيار'], required: ['Please fill the required fields', 'يرجى تعبئة الحقول المطلوبة'],
+  saved: ['Saved ✓', 'تم الحفظ ✓'], date: ['Date', 'التاريخ'], notes: ['Notes', 'ملاحظات'], days: ['days', 'يوم'],
+  month: ['Month', 'الشهر'], year: ['Year', 'السنة'], status: ['Status', 'الحالة'], del: ['Delete', 'حذف'],
+  delQ: ['Delete this record? This cannot be undone.', 'حذف هذا السجل؟ لا يمكن التراجع.'], deleted: ['Deleted', 'تم الحذف'],
+  badDate: ['Invalid date', 'تاريخ غير صالح'], futureDate: ['Date cannot be in the future', 'لا يمكن أن يكون التاريخ في المستقبل'],
+  shown: ['{n} of {t} shown', 'عرض {n} من {t}'], period: ['Period', 'الفترة'], prev: ['Previous', 'السابقة'], change: ['Change', 'التغير'],
+  generated: ['Generated', 'أُنشئ في'], weekly: ['Weekly', 'أسبوعي'], monthly: ['Monthly', 'شهري'], metric: ['Metric', 'المؤشر'],
+  showMore: ['Show more', 'عرض المزيد'], none: ['None', 'لا يوجد'], yes: ['Yes', 'نعم'], no: ['No', 'لا'],
+  chartFail: ['Charts could not load (offline?)', 'تعذر تحميل الرسوم (لا يوجد إنترنت؟)'], pickWeek: ['Any day in the week', 'أي يوم في الأسبوع']
+};
+let LANG = 'ar';
+function t(k, vars) {
+  const e = (APP.L && APP.L[k]) || CORE_L[k];
+  let s = e ? e[LANG === 'ar' ? 1 : 0] : k;
+  if (vars) Object.keys(vars).forEach(v => { s = s.split('{' + v + '}').join(vars[v]); });
+  return s;
+}
+
+/* ---------- Session state (token lives ONLY in memory) ---------- */
+const S = { token: null, role: null, demo: false, data: null, lastUpdated: null, view: null, loading: false, loadError: null, charts: {}, ui: {} };
+
+/* ---------- Dates (all "yyyy-mm-dd" text; null-safe) ---------- */
+const D = {
+  parse(s) {
+    if (!s) return null;
+    if (s instanceof Date) return isNaN(s) ? null : new Date(s.getFullYear(), s.getMonth(), s.getDate());
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s).trim());
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return (isNaN(d) || d.getMonth() !== +m[2] - 1) ? null : d;
+  },
+  fmt(d) { if (!d || isNaN(d)) return ''; return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+  key(s) { const d = D.parse(s); return d ? D.fmt(d) : ''; },
+  today() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); },
+  todayStr() { return D.fmt(D.today()); },
+  add(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; },
+  addStr(s, n) { const d = D.parse(s); return d ? D.fmt(D.add(d, n)) : ''; },
+  diff(a, b) { if (!a || !b) return null; return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5); },
+  diffStr(a, b) { return D.diff(D.parse(a), D.parse(b)); },
+  inRange(s, f, t2) { const k = D.key(s); return !!k && k >= f && k <= t2; },
+  days(f, t2) { const o = []; let d = D.parse(f); const e = D.parse(t2); let g = 0; while (d && e && d <= e && g++ < 1200) { o.push(D.fmt(d)); d = D.add(d, 1); } return o; },
+  monthKey(s) { const k = D.key(s); return k ? k.slice(0, 7) : ''; },
+  monthName(i, short) { return new Date(2000, i, 1).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { month: short ? 'short' : 'long' }); },
+  monthLabel(mk) { if (!mk) return ''; const [y, m] = mk.split('-'); return D.monthName(+m - 1, true) + ' ' + y.slice(2); },
+  weekStart(d, ws = 6) { const x = new Date(d); return D.add(x, -((x.getDay() - ws + 7) % 7)); },
+  dow(s) { const d = D.parse(s); return d ? d.getDay() : null; },
+  dayName(i, short) { return new Date(2023, 0, 1 + i).toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { weekday: short ? 'short' : 'long' }); }
+};
+
+/* ---------- Small helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isNum = v => v !== null && v !== undefined && v !== '' && !isNaN(v);
+const n1 = v => !isNum(v) ? '—' : (Math.round(v * 10) / 10).toLocaleString('en-US');
+const n2 = v => !isNum(v) ? '—' : (Math.round(v * 100) / 100).toLocaleString('en-US');
+const n0 = v => !isNum(v) ? '—' : Math.round(v).toLocaleString('en-US');
+const pc = v => !isNum(v) ? '—' : Math.round(v) + '%';
+const dash = v => (v === '' || v === null || v === undefined) ? '—' : esc(v);
+const sum = a => a.reduce((s, x) => s + (+x || 0), 0);
+const mean = a => { const v = a.filter(isNum).map(Number); return v.length ? sum(v) / v.length : null; };
+const median = a => { const v = a.filter(isNum).map(Number).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const stdev = a => { const v = a.filter(isNum).map(Number); if (v.length < 2) return null; const m = sum(v) / v.length; return Math.sqrt(sum(v.map(x => (x - m) ** 2)) / (v.length - 1)); };
+const pct = (n, d) => d ? n / d * 100 : null;
+const uniq = (arr) => [...new Set(arr.filter(x => x !== '' && x !== null && x !== undefined))].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+function groupBy(list, fn) { const m = new Map(); list.forEach(r => { const k = fn(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return m; }
+function countBy(list, fn) { const o = {}; list.forEach(r => { const k = fn(r) || '—'; o[k] = (o[k] || 0) + 1; }); return o; }
+function sumBy(list, fn, vf) { const o = {}; list.forEach(r => { const k = fn(r) || '—'; o[k] = (o[k] || 0) + (+vf(r) || 0); }); return o; }
+function topEntries(o, n = 10) { return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n); }
+function optionList(values, sel, allLabel, labelFn) {
+  return (allLabel !== undefined ? `<option value="">${esc(allLabel)}</option>` : '') +
+    values.map(v => { const val = Array.isArray(v) ? v[0] : v, lab = Array.isArray(v) ? v[1] : (labelFn ? labelFn(v) : v);
+      return `<option value="${esc(val)}" ${String(val) === String(sel) ? 'selected' : ''}>${esc(lab)}</option>`; }).join('');
+}
+function numPill(n, warn, bad) { if (!isNum(n)) return '<span class="pill-n">—</span>'; const c = (bad !== undefined && n > bad) ? 'red' : (warn !== undefined && n > warn) ? 'amber' : ''; return `<span class="pill-n ${c}">${n}</span>`; }
+function bar(p, color) { const w = Math.max(0, Math.min(100, p || 0)); return `<div class="bar" role="img" aria-label="${Math.round(w)}%"><i style="width:${w}%;${color ? 'background:' + color : ''}"></i></div>`; }
+function hbars(entries, opts = {}) {
+  if (!entries.length) return `<div class="state">${t('noData')}</div>`;
+  const max = Math.max(...entries.map(e => e[1]), 1);
+  return `<div class="hbars">${entries.map(([k, v], i) => `<div class="hbar"><span class="t" title="${esc(k)}">${esc(opts.label ? opts.label(k) : k)}</span>${bar(v / max * 100, opts.color ? (typeof opts.color === 'function' ? opts.color(k, i) : opts.color) : '')}<span class="v">${opts.fmt ? opts.fmt(v) : n1(v)}</span></div>`).join('')}</div>`;
+}
+
+/* ---------- Toast / clipboard / CSV ---------- */
+function toast(msg, type = '', ms = 3400) {
+  const el = document.createElement('div'); el.className = 'toast ' + type; el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, ms);
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast(t('copied'), 'ok'); return; } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); ok ? toast(t('copied'), 'ok') : toast(t('copyFail'), 'err');
+}
+function downloadCsv(rows, name) {
+  const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c === null || c === undefined ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 600);
+}
+
+/* ---------- Modal (focus trap, Esc, bottom sheet on phones) ---------- */
+let modalPrevFocus = null;
+function openModal(title, bodyHtml, footHtml, opts = {}) {
+  closeModal(true); modalPrevFocus = document.activeElement;
+  const ov = document.createElement('div'); ov.className = 'overlay'; ov.id = 'overlay';
+  ov.innerHTML = `<div class="modal ${opts.wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-head"><h3 id="mTitle">${esc(title)}</h3><button class="iconbtn" type="button" data-close aria-label="${esc(t('close'))}">✕</button></div>
+    <div class="modal-body" id="mBody">${bodyHtml}</div>${footHtml !== null ? `<div class="modal-foot" id="mFoot">${footHtml || ''}</div>` : ''}</div>`;
+  document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('show'));
+  ov.addEventListener('click', e => { if (ov.dataset.locked) return; if (e.target === ov || e.target.closest('[data-close]')) closeModal(); });
+  ov.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !ov.dataset.locked) closeModal();
+    if (e.key === 'Tab') {
+      const f = $$('button,select,input,textarea,[tabindex]:not([tabindex="-1"])', ov).filter(x => !x.disabled && x.offsetParent !== null);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  setTimeout(() => { const first = $('select,input:not([type=checkbox]),textarea', ov) || $('.modal-foot .btn', ov) || $('[data-close]', ov); first && first.focus(); }, 60);
+  return ov;
+}
+function closeModal(instant) {
+  const ov = $('#overlay'); if (!ov) return;
+  if (instant) ov.remove(); else { ov.classList.remove('show'); setTimeout(() => ov.remove(), 200); if (modalPrevFocus && modalPrevFocus.focus) modalPrevFocus.focus(); }
+}
+function lockModal(on) { const ov = $('#overlay'); if (ov) { if (on) ov.dataset.locked = '1'; else delete ov.dataset.locked; } }
+/** Generic confirm dialog → Promise<boolean> */
+function confirmBox(msg, okLabel, danger) {
+  return new Promise(res => {
+    openModal(t('confirm'), `<div class="confirm-box">${esc(msg)}</div>`, `<button class="btn sec" type="button" id="cfNo">${t('cancel')}</button><button class="btn ${danger ? 'red' : ''}" type="button" id="cfYes">${esc(okLabel || t('confirm'))}</button>`);
+    let done = false; const fin = v => { if (done) return; done = true; closeModal(); res(v); };
+    $('#cfNo').onclick = () => fin(false); $('#cfYes').onclick = () => fin(true);
+    $('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay' || e.target.closest('[data-close]')) fin(false); });
+  });
+}
+
+/* ---------- API (POST text/plain → no CORS preflight) ---------- */
+async function api(body) {
+  if (S.demo) throw { code: 'demo' };
+  const url = apiUrl(); if (!url) throw { code: 'nourl' };
+  if (navigator.onLine === false) throw { code: 'offline' };
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 45000);
+  let res;
+  try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token: S.token }, body)), signal: ctl.signal }); }
+  catch (e) { throw { code: e && e.name === 'AbortError' ? 'timeout' : (navigator.onLine === false ? 'offline' : 'network') }; }
+  finally { clearTimeout(tm); }
+  let data; try { data = await res.json(); } catch (e) { throw { code: 'badresp' }; }
+  if (data && data.expired) { if (S.role) logout(t('expired')); throw { code: 'expired', handled: true }; }
+  if (data && data.error) throw { code: 'server', msg: String(data.error) };
+  return data;
+}
+function errMsg(e) {
+  if (!e) return t('serverErr');
+  if (e.code === 'server') {
+    if (/wrong password/i.test(e.msg)) return t('wrongPw');
+    if (/too many/i.test(e.msg)) return t('tooMany');
+    if (/not allowed/i.test(e.msg)) return t('notAllowed');
+    return (APP.serverMsg && APP.serverMsg(e.msg)) || (t('serverErr') + ': ' + e.msg);
+  }
+  return t({ offline: 'offline', network: 'network', timeout: 'timeout', badresp: 'badresp', nourl: 'nourl', expired: 'expired' }[e.code] || 'serverErr');
+}
+/** Run an API action, or apply it locally in demo mode. */
+async function act(body, demoFn) {
+  if (S.demo) { await new Promise(r => setTimeout(r, 300)); return demoFn ? demoFn() : { ok: true }; }
+  return api(body);
+}
+
+/* ---------- Charts ---------- */
+const PAL = ['#1F3864', '#F28C28', '#169a55', '#2f6fdb', '#7a5cf0', '#c08400', '#d33f49', '#16a3b8', '#8a9bb3', '#e05fa0', '#5d8a2e', '#9b6b3c'];
+function destroyCharts() { Object.values(S.charts).forEach(c => { try { c.destroy(); } catch (e) {} }); S.charts = {}; }
+function mkChart(id, cfg) {
+  const el = document.getElementById(id); if (!el) return;
+  if (typeof Chart === 'undefined') { el.parentElement.innerHTML = `<div class="state">${t('chartFail')}</div>`; return; }
+  Chart.defaults.font.family = LANG === 'ar' ? 'Cairo, Inter, sans-serif' : 'Inter, Cairo, sans-serif';
+  Chart.defaults.color = '#5f6d80'; Chart.defaults.borderColor = '#e8ecf2';
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, animation: { duration: 600 }, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom', rtl: LANG === 'ar', labels: { usePointStyle: true, boxWidth: 8 } }, tooltip: { rtl: LANG === 'ar' } } }, cfg.options || {});
+  const sc = cfg.options.scales;
+  if (sc && sc.x && cfg.options.indexAxis !== 'y' && sc.x.reverse === undefined) sc.x.reverse = LANG === 'ar';
+  if (sc && sc.y && cfg.options.indexAxis === 'y' && sc.y.position === undefined) sc.y.position = LANG === 'ar' ? 'right' : 'left';
+  if (sc && sc.x && cfg.options.indexAxis === 'y' && sc.x.reverse === undefined) sc.x.reverse = LANG === 'ar';
+  S.charts[id] = new Chart(el, cfg);
+}
+const lineDs = (label, data, color, fill = true) => ({ label, data, borderColor: color, backgroundColor: color + '22', fill, tension: .35, pointRadius: 2, borderWidth: 2.2 });
+
+/* ---------- UI builders ---------- */
+function kpi(label, value, o = {}) {
+  return `<div class="kpi ${o.cls || ''} ${o.big ? 'big' : ''}"><div class="lbl">${o.icon ? `<span aria-hidden="true">${o.icon}</span>` : ''}${esc(label)}</div><div class="val">${value}</div>${o.hint ? `<div class="hint">${o.hint}</div>` : ''}${o.formula ? `<div class="formula">${esc(o.formula)}</div>` : ''}</div>`;
+}
+/** cols: [{k, label, cls, full, fmt(row)->html}] */
+function tableHTML(cols, rows, o = {}) {
+  if (!rows.length) return `<div class="card state"><div class="ico">${o.emptyIcon || '🗂'}</div><h3>${esc(o.empty || t('noData'))}</h3></div>`;
+  const cards = o.cards !== false;
+  const foot = o.foot ? `<tfoot><tr>${cols.map(c => `<td class="${c.cls || ''}" data-label="${esc(c.label)}">${o.foot[c.k] !== undefined ? o.foot[c.k] : ''}</td>`).join('')}</tr></tfoot>` : '';
+  return `<div class="tbl-wrap ${cards ? 'cards' : ''} ${o.flat ? 'flat' : ''}"><div class="${cards ? '' : 'scroll-x'}"><table class="rtable ${cards ? 'cards' : ''}"><thead><tr>${cols.map(c => `<th class="${c.cls || ''}">${c.label}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c.cls || ''} ${c.full ? 'full' : ''}" data-label="${esc(c.label)}">${c.fmt ? c.fmt(r) : dash(r[c.k])}</td>`).join('')}</tr>`).join('')}</tbody>${foot}</table></div></div>`;
+}
+const skelRows = n => Array.from({ length: n }, () => '<div class="skel skel-row"></div>').join('');
+const skelKpis = n => '<div class="kpis">' + Array.from({ length: n }, () => '<div class="skel skel-kpi"></div>').join('') + '</div>';
+function stateBox(icon, title, text) { return `<div class="card state"><div class="ico">${icon}</div><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}</div>`; }
+function arrow(cur, prev, higherGood = true, f = v => n1(v)) {
+  if (!isNum(cur) || !isNum(prev)) return '<span class="arrow-eq">—</span>';
+  const d = cur - prev; if (Math.abs(d) < 1e-9) return '<span class="arrow-eq">＝ 0</span>';
+  return `<span class="${(d > 0) === higherGood ? 'arrow-up' : 'arrow-dn'}">${d > 0 ? '▲ +' : '▼ '}${f(d)}</span>`;
+}
+
+/* ---------- Date range toolbar (shared) ---------- */
+function setPreset(p) {
+  const td = D.today(); let f = td, to = td;
+  if (p === 'week') f = D.weekStart(td, APP.weekStart ?? 6);
+  else if (p === 'month') f = new Date(td.getFullYear(), td.getMonth(), 1);
+  else if (p === 'lastmonth') { f = new Date(td.getFullYear(), td.getMonth() - 1, 1); to = new Date(td.getFullYear(), td.getMonth(), 0); }
+  else if (p === 'last30') f = D.add(td, -29);
+  else if (p === 'last90') f = D.add(td, -89);
+  else if (p === 'year') f = new Date(td.getFullYear(), 0, 1);
+  else if (p === 'all') f = D.parse(APP.minDate ? APP.minDate() : '2020-01-01') || new Date(2020, 0, 1);
+  S.ui.range = { from: D.fmt(f), to: D.fmt(to), preset: p };
+}
+function rangeBar(presets = ['month', 'lastmonth', 'last30', 'last90', 'year', 'all']) {
+  const r = S.ui.range, names = { today: 'today', week: 'thisWeek', month: 'thisMonth', lastmonth: 'lastMonth', last30: 'last30', last90: 'last90', year: 'thisYear', all: 'allTime' };
+  return `<div class="toolbar card no-print">
+    <div class="field narrow"><label for="rFrom">${t('from')}</label><input class="input ltr" type="date" id="rFrom" value="${r.from}"></div>
+    <div class="field narrow"><label for="rTo">${t('to')}</label><input class="input ltr" type="date" id="rTo" value="${r.to}"></div>
+    <div class="chips" style="align-self:center">${presets.map(k => `<button type="button" class="chip" data-preset="${k}" aria-pressed="${r.preset === k}">${t(names[k])}</button>`).join('')}</div>
+  </div><div class="print-only muted" style="margin-bottom:8px"><span class="ltr">${r.from} → ${r.to}</span></div>`;
+}
+function bindRange(rerender) {
+  const apply = () => { let f = $('#rFrom').value, to = $('#rTo').value; if (!D.parse(f) || !D.parse(to)) return; if (f > to) [f, to] = [to, f]; S.ui.range = { from: f, to, preset: '' }; rerender(); };
+  $('#rFrom') && $('#rFrom').addEventListener('change', apply); $('#rTo') && $('#rTo').addEventListener('change', apply);
+  $$('[data-preset]').forEach(b => b.addEventListener('click', () => { setPreset(b.dataset.preset); rerender(); }));
+}
+
+/* ---------- Icons & installable manifest ---------- */
+const ICON_URI = () => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(ICON_SVG)));
+function iconPng(size) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(img, 0, 0, size, size); try { resolve(c.toDataURL('image/png')); } catch (e) { resolve(ICON_URI()); } };
+    img.onerror = () => resolve(ICON_URI()); img.src = ICON_URI();
+  });
+}
+async function installIcons() {
+  $$('img.app-icon').forEach(i => i.src = ICON_URI());
+  const add = (rel, href, ex = {}) => { const l = document.createElement('link'); l.rel = rel; l.href = href; Object.entries(ex).forEach(([k, v]) => l.setAttribute(k, v)); document.head.appendChild(l); };
+  if (document.querySelector('link[rel="manifest"]')) return;     // hosted package ships real files
+  add('icon', ICON_URI(), { type: 'image/svg+xml' });
+  const [a, b, c] = await Promise.all([iconPng(180), iconPng(192), iconPng(512)]);
+  add('apple-touch-icon', a, { sizes: '180x180' });
+  const base = location.href.split('#')[0];
+  const mf = { name: APP.installName, short_name: APP.installName, display: 'standalone', start_url: base, scope: base.replace(/[^/]*$/, ''), theme_color: APP.theme, background_color: '#ffffff',
+    icons: [{ src: b, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: c, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] };
+  add('manifest', URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/manifest+json' })));
+}
+
+/* ---------- Login screen ---------- */
+function buildLogin() {
+  const roles = APP.roles;
+  $('#login').innerHTML = `<div class="login-card" id="loginCard">
+    <div class="login-head"><button class="btn ghost sm lang-btn" type="button" data-action="lang"></button>
+      <img class="app-icon" alt="${esc(APP.installName)}" width="78" height="78"><h1>${esc(APP.name)}</h1><p>${t('appTagline')}</p></div>
+    <form class="login-body" id="loginForm" novalidate>
+      <fieldset style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:6px">${t('role')}</legend>
+        <div class="seg" style="grid-template-columns:repeat(${roles.length},1fr)">${roles.map((r, i) => `<input type="radio" name="role" id="r-${r.id}" value="${r.id}" ${i === 0 ? 'checked' : ''}><label for="r-${r.id}"><span class="ico" aria-hidden="true">${r.icon}</span>${t(r.key)}</label>`).join('')}</div>
+      </fieldset>
+      <div class="field"><label for="pw">${t('password')}</label><div class="pw-wrap"><input class="input" id="pw" type="password" autocomplete="current-password" required>
+        <button type="button" class="pw-toggle" id="pwToggle" aria-pressed="false" aria-label="${LANG === 'ar' ? 'إظهار كلمة المرور' : 'Show password'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <div class="login-msg" id="loginMsg" role="alert" aria-live="assertive"></div>
+      <button class="btn block" type="submit" id="loginBtn">${t('login')}</button>
+      <button class="btn block demo-btn" type="button" id="demoBtn">${t('tryDemo')}</button>
+      <div id="settingsBox" class="settings-box ${apiUrl() ? 'hidden' : ''}"><div class="field"><label for="apiUrlInput">${t('apiUrl')}</label>
+        <input class="input ltr" id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" value="${esc(store.get('api_url') || '')}"></div>
+        <small class="muted">${t('apiUrlHelp')}</small><div class="row"><button class="btn sm navy" type="button" id="saveUrlBtn">${t('save')}</button><button class="btn sm sec" type="button" id="clearUrlBtn">${t('clear')}</button></div></div>
+    </form>
+    <div class="login-foot"><button class="linkbtn" type="button" id="settingsBtn" aria-expanded="${apiUrl() ? 'false' : 'true'}" aria-controls="settingsBox">⚙ ${t('settings')}</button>
+      <span class="upd" id="urlState" style="color:${apiUrl() ? 'var(--green)' : 'var(--muted)'}">${apiUrl() ? '● ' + t('urlOk') : '○ ' + t('urlMissing')}</span></div></div>`;
+  $$('img.app-icon', $('#login')).forEach(i => i.src = ICON_URI());
+  $$('[data-action="lang"]').forEach(b => b.textContent = LANG === 'ar' ? 'EN' : 'عربي');
+  $('#loginForm').addEventListener('submit', doLogin);
+  $('#demoBtn').addEventListener('click', () => { const role = ($('input[name="role"]:checked') || {}).value; startSession(null, role, true); });
+  $('#pwToggle').addEventListener('click', () => { const i = $('#pw'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; $('#pwToggle').setAttribute('aria-pressed', String(s)); i.focus(); });
+  $('#settingsBtn').addEventListener('click', () => { const open = $('#settingsBox').classList.toggle('hidden') === false; $('#settingsBtn').setAttribute('aria-expanded', String(open)); if (open) $('#apiUrlInput').focus(); });
+  $('#saveUrlBtn').addEventListener('click', () => { const v = $('#apiUrlInput').value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { toast(t('urlBad'), 'err'); return; } store.set('api_url', v); toast(t('urlSaved'), 'ok'); buildLogin(); });
+  $('#clearUrlBtn').addEventListener('click', () => { store.del('api_url'); buildLogin(); });
+}
+function loginError(msg) { $('#loginMsg').textContent = msg; const c = $('#loginCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+async function doLogin(e) {
+  e.preventDefault();
+  const role = ($('input[name="role"]:checked') || {}).value, pw = $('#pw').value;
+  $('#loginMsg').textContent = '';
+  if (!pw) return loginError(t('enterPw'));
+  if (!apiUrl()) { $('#settingsBox').classList.remove('hidden'); return loginError(t('nourl')); }
+  const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = '…'; S.demo = false;
+  try {
+    const r = await api({ fn: 'login', role, password: pw });
+    if (!r || !r.token) throw { code: 'badresp' };
+    $('#pw').value = ''; startSession(r.token, r.role || role, false);
+  } catch (err) { loginError(errMsg(err)); }
+  finally { btn.disabled = false; btn.textContent = t('login'); }
+}
+function startSession(token, role, demo) {
+  Object.assign(S, { token, role, demo, data: null, lastUpdated: null, ui: {} });
+  setPreset('month');
+  APP.initUi && APP.initUi();
+  $('#ribbon').classList.toggle('hidden', !demo); $('#demoBar').classList.toggle('hidden', !demo);
+  $('#login').classList.add('hidden'); $('#shell').classList.remove('hidden');
+  S.view = APP.tabs(role)[0][0];
+  renderShell(); touch(); loadData();
+}
+function logout(msg) {
+  Object.assign(S, { token: null, role: null, demo: false, data: null });
+  destroyCharts(); closeModal(true);
+  $('#main').innerHTML = ''; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#ribbon').classList.add('hidden');
+  buildLogin(); if (msg) loginError(msg);
+}
+
+/* ---------- Idle auto-logout (20 min) ---------- */
+let lastActivity = Date.now();
+function touch() { lastActivity = Date.now(); }
+['click', 'keydown', 'touchstart', 'scroll', 'mousemove'].forEach(ev => window.addEventListener(ev, touch, { passive: true }));
+setInterval(() => { if (S.role && Date.now() - lastActivity > 20 * 60000) logout(t('idleOut')); }, 20000);
+
+/* ---------- Shell / navigation ---------- */
+function renderShell() {
+  $('#roleLabel').textContent = t((APP.roles.find(r => r.id === S.role) || {}).key || S.role) + (S.demo ? ' · DEMO' : '');
+  $$('[data-action="lang"]').forEach(b => b.textContent = LANG === 'ar' ? 'EN' : 'عربي');
+  $('#demoBar').textContent = t('demoBar');
+  $('#tabs').innerHTML = APP.tabs(S.role).map(([v, k, ic]) => `<button type="button" data-view="${v}" ${S.view === v ? 'aria-current="page"' : ''}><span aria-hidden="true">${ic || ''}</span>${t(k)}</button>`).join('');
+  $('#lastUpd').textContent = S.lastUpdated ? t('updated') + ': ' + S.lastUpdated.toLocaleTimeString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+  $$('.lbl-refresh').forEach(x => x.textContent = t('refresh')); $$('.lbl-logout').forEach(x => x.textContent = t('logout'));
+}
+function go(view) { if (!APP.tabs(S.role).some(x => x[0] === view)) return; S.view = view; renderShell(); render(); window.scrollTo(0, 0); const b = $(`[data-view="${view}"]`); b && b.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+async function loadData() {
+  S.loading = true; S.loadError = null; render();
+  try {
+    if (S.demo) { await new Promise(r => setTimeout(r, 400)); if (!S.demoCache) S.demoCache = {}; if (!S.demoCache[S.role]) S.demoCache[S.role] = APP.demoData(S.role); S.data = S.demoCache[S.role]; }
+    else S.data = await APP.load(S.role);
+    APP.afterLoad && APP.afterLoad();
+    S.lastUpdated = new Date();
+  } catch (e) { if (e && e.handled) return; S.loadError = errMsg(e); }
+  finally { S.loading = false; }
+  renderShell(); render();
+}
+function render() {
+  if (!S.role) return;
+  destroyCharts();
+  const m = $('#main');
+  if (S.loading) { m.innerHTML = `<div class="page-title"><div class="skel" style="height:32px;width:240px"></div></div>${skelKpis(4)}${skelRows(5)}`; return; }
+  if (S.loadError) { m.innerHTML = `<div class="card state" role="alert"><div class="ico">⚠️</div><h3>${t('loadFail')}</h3><p>${esc(S.loadError)}</p><button class="btn" type="button" data-action="refresh">${t('retry')}</button></div>`; return; }
+  const fn = APP.views[S.view]; fn ? fn(m) : (m.innerHTML = '');
+}
+function pageTitle(title, sub, actionsHtml) {
+  return `<div class="page-title"><div><h2>${esc(title)}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}</div>${actionsHtml ? `<div class="row no-print">${actionsHtml}</div>` : ''}</div>`;
+}
+
+/* ---------- Global wiring + boot ---------- */
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-action]');
+  if (a) {
+    const k = a.dataset.action;
+    if (k === 'lang') { LANG = LANG === 'ar' ? 'en' : 'ar'; store.set('lang', LANG); applyLang(); }
+    else if (k === 'logout') logout();
+    else if (k === 'refresh') { if (S.role) loadData(); }
+    else if (k === 'print') window.print();
+    return;
+  }
+  const v = e.target.closest('[data-view]'); if (v) go(v.dataset.view);
+});
+function applyLang() {
+  document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  document.title = APP.name;
+  if (S.role) { renderShell(); render(); } else buildLogin();
+}
+function boot() {
+  LANG = store.get('lang') === 'en' ? 'en' : 'ar';
+  document.documentElement.style.setProperty('--brand', APP.colors.brand); document.documentElement.style.setProperty('--brand2', APP.colors.brand2);
+  document.documentElement.style.setProperty('--accent', APP.colors.accent); document.documentElement.style.setProperty('--accent-d', APP.colors.accentD);
+  document.documentElement.style.setProperty('--accent-soft', APP.colors.accentSoft);
+  installIcons(); applyLang();
+}
+
+/* =====================================================================
+   APP MODULE — Night Shift OT (overtime recording & control)
+   ===================================================================== */
+const NOTE_PRESETS = ['Night pouring works', 'Works Inspection', 'Factory visit', 'Survey works', 'Testing / Lab'];
+
+const APP = {
+  id: 'otapp', name: 'Night Shift OT', installName: 'OT Tracker', theme: '#1a1446', weekStart: 6,
+  colors: { brand: '#1a1446', brand2: '#3b2f8f', accent: '#F5A524', accentD: '#d98b0c', accentSoft: '#fff6e3' },
+  roles: [{ id: 'engineer', icon: '👷', key: 'rEngineer' }, { id: 'manager', icon: '🧑‍💼', key: 'rManager' }, { id: 'admin', icon: '🛡️', key: 'rAdmin' }],
+  tabs(role) {
+    if (role === 'engineer') return [['entry', 'tEntry', '➕'], ['mine', 'tMine', '📒']];
+    if (role === 'manager') return [['dash', 'tDash', '📊'], ['approve', 'tApprove', '✅'], ['report', 'tReport', '🧾'], ['person', 'tPerson', '🔎']];
+    return [['dash', 'tDash', '📊'], ['kpi', 'tKpi', '🎯'], ['approve', 'tApprove', '✅'], ['report', 'tReport', '🧾'], ['alerts', 'tAlerts', '🚨'], ['person', 'tPerson', '🔎'], ['records', 'tRecords', '🗂'], ['master', 'tMaster', '⚙️'], ['entry', 'tEntry', '➕']];
+  },
+  L: {
+    appTagline: ['Overtime recording & control', 'تسجيل ومتابعة السهرات والعمل الإضافي'],
+    rEngineer: ['Engineer', 'مهندس'], rManager: ['Manager', 'مدير'], rAdmin: ['Admin', 'مسؤول'],
+    tEntry: ['Log OT', 'تسجيل سهرة'], tMine: ['My OT', 'سهراتي'], tDash: ['Dashboard', 'لوحة المؤشرات'], tKpi: ['KPIs', 'مؤشرات الأداء'],
+    tApprove: ['Approvals', 'الاعتمادات'], tReport: ['Monthly report', 'التقرير الشهري'], tAlerts: ['Alerts', 'التنبيهات'],
+    tPerson: ['Engineer file', 'ملف مهندس'], tRecords: ['Records', 'السجلات'], tMaster: ['Master data', 'البيانات الأساسية'],
+    engineer: ['Engineer', 'المهندس'], pkg: ['Package', 'الباكج'], hours: ['OT hours', 'ساعات السهرة'], discipline: ['Discipline', 'التخصص'],
+    empId: ['Employer ID', 'الرقم الوظيفي'], holiday: ['Holiday', 'عطلة'], holOT: ['Holiday OT', 'سهر عطلات'], normOT: ['Normal OT', 'سهر عادي'],
+    workType: ['Work type / notes', 'نوع العمل / ملاحظات'], other: ['Other…', 'أخرى…'],
+    stPending: ['Pending', 'قيد الاعتماد'], stApproved: ['Approved', 'معتمد'], stRejected: ['Rejected', 'مرفوض'],
+    hello: ['Good evening, engineer 🌙', 'مساء الخير يا باشمهندس 🌙'], entrySub: ['Log tonight’s overtime in seconds.', 'سجّل سهرتك في ثواني.'],
+    pickName: ['Choose your name', 'اختر اسمك'], todayTotal: ['Your total this day', 'إجماليك في هذا اليوم'], monthTotal: ['Your total this month', 'إجماليك هذا الشهر'],
+    dailyLimit: ['Daily limit', 'الحد اليومي'], monthlyLimit: ['Monthly limit', 'الحد الشهري'],
+    isHoliday: ['Holiday day — counted as Holiday OT', 'يوم عطلة — يُحسب سهر عطلات'], isNormal: ['Normal day — counted as Normal OT', 'يوم عادي — يُحسب سهر عادي'],
+    submitOT: ['Submit OT', 'تسجيل السهرة'], confirmOT: ['Submit {h} h for {n} on {d} ({p})?', 'تسجيل {h} ساعة باسم {n} يوم {d} ({p})؟'],
+    otSaved: ['OT recorded — waiting for approval', 'تم تسجيل السهرة — في انتظار الاعتماد'], overDaily: ['Above the daily limit — it will be flagged for review.', 'أعلى من الحد اليومي — سيظهر في التنبيهات للمراجعة.'],
+    dupWarn: ['You already have a record for this package on this date.', 'لديك سجل لنفس الباكج في نفس اليوم بالفعل.'],
+    hoursBad: ['Hours must be between 0.5 and 16', 'الساعات يجب أن تكون بين 0.5 و 16'],
+    myRecords: ['My records', 'سجلاتي'], pickNameFirst: ['Choose your name to see your records', 'اختر اسمك لعرض سجلاتك'],
+    canDelete: ['You can delete a pending record within 24 h of logging it.', 'يمكنك حذف سجل قيد الاعتماد خلال 24 ساعة من تسجيله.'],
+    totalOT: ['Total OT hours', 'إجمالي ساعات السهر'], records: ['Records', 'السجلات'], activeEng: ['Active engineers', 'المهندسون المشاركون'],
+    avgRec: ['Avg h / record', 'متوسط الساعات / سجل'], avgEng: ['Avg h / engineer', 'متوسط الساعات / مهندس'], pendingN: ['Pending approvals', 'بانتظار الاعتماد'],
+    alertsN: ['Limit alerts', 'تنبيهات الحدود'], monthlyTrend: ['Monthly trend — Holiday vs Normal OT', 'الاتجاه الشهري — سهر العطلات مقابل العادي'],
+    dailyTrend: ['Daily OT hours', 'ساعات السهر اليومية'], byPkg: ['OT by package', 'السهر حسب الباكج'], byDisc: ['OT by discipline', 'السهر حسب التخصص'],
+    byDow: ['OT by weekday (Sat → Fri)', 'السهر حسب أيام الأسبوع (السبت ← الجمعة)'], topEng: ['Top 10 engineers', 'أعلى 10 مهندسين'], byType: ['Work type', 'نوع العمل'],
+    calendar: ['Calendar heat map', 'خريطة الأيام الحرارية'], filters: ['Filters', 'الفلاتر'],
+    approveSel: ['Approve selected', 'اعتماد المحدد'], rejectSel: ['Reject selected', 'رفض المحدد'], selectAll: ['Select all', 'تحديد الكل'],
+    noPending: ['No records waiting for approval 🎉', 'لا توجد سجلات بانتظار الاعتماد 🎉'], approveQ: ['{a} {n} records?', '{a} {n} سجل؟'],
+    approveDone: ['{n} records updated', 'تم تحديث {n} سجل'], approvedBy: ['Approved by', 'اعتمد بواسطة'],
+    reportTitle: ['MONTHLY OVERTIME REPORT', 'تقرير السهرات الشهري'], allPkgs: ['All packages', 'كل الباكجات'],
+    contractorSig: ['Contractor signature', 'توقيع المقاول'], apmSig: ['APM approval', 'اعتماد APM'], perEngSummary: ['Summary per engineer', 'ملخص لكل مهندس'],
+    preparedBy: ['Prepared by', 'إعداد'], reviewedBy: ['Reviewed by', 'مراجعة'], approvedSig: ['Approved by', 'اعتماد'],
+    dailyBreach: ['Daily limit breaches', 'تجاوز الحد اليومي'], monthlyBreach: ['Monthly limit breaches', 'تجاوز الحد الشهري'],
+    amberZone: ['Approaching the monthly limit (≥ {p}%)', 'اقتراب من الحد الشهري (≥ {p}%)'], duplicates: ['Possible duplicates', 'سجلات مكررة محتملة'],
+    futureRecs: ['Future-dated records', 'سجلات بتاريخ مستقبلي'], unknownRefs: ['Unknown engineer / package', 'مهندس / باكج غير معرف'],
+    inactiveRecs: ['Records by inactive engineers', 'سجلات لمهندسين غير نشطين'], allClear: ['All clear ✓', 'لا توجد مشاكل ✓'],
+    choosePerson: ['Choose an engineer', 'اختر مهندساً'], monthsActive: ['Active months', 'أشهر النشاط'], avgMonth: ['Avg h / month', 'متوسط الساعات / شهر'],
+    lastOT: ['Last OT', 'آخر سهرة'], addEngineer: ['Add engineer', 'إضافة مهندس'], addPackage: ['Add package', 'إضافة باكج'], addHoliday: ['Add holiday', 'إضافة عطلة'],
+    name: ['Name', 'الاسم'], code: ['Code', 'الكود'], pkgName: ['Package name', 'اسم الباكج'], holName: ['Holiday name', 'اسم العطلة'],
+    active: ['Active', 'نشط'], inactive: ['Inactive', 'غير نشط'], toggle: ['Toggle', 'تغيير'], engineers: ['Engineers', 'المهندسون'],
+    packages: ['Packages', 'الباكجات'], holidays: ['Holidays', 'العطلات'], upcoming: ['Upcoming', 'القادمة'], settingsNote: ['Limits and report names come from the Settings tab in the Google Sheet.', 'الحدود وأسماء التقرير تأتي من تاب Settings في Google Sheet.'],
+    holShare: ['Holiday OT share', 'نسبة سهر العطلات'], perWorkDay: ['OT per calendar day', 'السهر لكل يوم'], peakDay: ['Peak day', 'أعلى يوم'],
+    top5Share: ['Top-5 engineers share', 'حصة أعلى 5 مهندسين'], recPerEng: ['Records / engineer', 'السجلات / مهندس'], apprRate: ['Approval rate', 'نسبة الاعتماد'],
+    rejRate: ['Rejection rate', 'نسبة الرفض'], apprLag: ['Avg approval lag', 'متوسط زمن الاعتماد'], overDailyPct: ['Records above daily limit', 'سجلات فوق الحد اليومي'],
+    engOverMonthly: ['Engineer-months above limit', 'مهندس-شهر فوق الحد'], momChange: ['Change vs previous period', 'التغير عن الفترة السابقة'],
+    fridayShare: ['Friday share', 'نسبة الجمعة'], pourShare: ['Night pouring share', 'نسبة الصب الليلي'], utilization: ['Avg utilization of monthly limit', 'متوسط استهلاك الحد الشهري'],
+    peakEng: ['Top engineer', 'أعلى مهندس'], busiestPkg: ['Busiest package', 'أعلى باكج'], deleteOk: ['Record deleted', 'تم حذف السجل'], h: ['h', 'س']
+  },
+  initUi() { setPreset('last90'); S.ui.f = { pkg: '', disc: '', eng: '' }; S.ui.me = S.ui.me || ''; const td = D.today(); S.ui.rep = { pkg: '', m: td.getMonth(), y: td.getFullYear() }; S.ui.mine = []; },
+  async load(role) {
+    const r = await api({ fn: 'bootstrap' });
+    return Object.assign({ engineers: [], packages: [], holidays: [], settings: {}, records: [] }, r);
+  },
+  afterLoad() {
+    const d = S.data; d.records = (d.records || []).map(OTC.norm);
+    OTC.hol = new Map((d.holidays || []).map(h => [D.key(h.date), String(h.name || '').trim()]));
+    d.settings = Object.assign({ project: 'NOOR PROJECT', maxDaily: 8, maxMonthly: 60, amber: 0.9, fridayHoliday: 'Yes' }, d.settings || {});
+    if (S.role === 'engineer' && S.demo) S.ui.mine = S.ui.me ? d.records.filter(r => r.name === S.ui.me) : [];
+  },
+  serverMsg(m) {
+    if (/duplicate/i.test(m)) return t('dupWarn');
+    if (/hours/i.test(m)) return t('hoursBad');
+    if (/future/i.test(m)) return t('futureDate');
+    return null;
+  },
+  minDate() { const k = (S.data && S.data.records || []).map(r => D.key(r.date)).filter(Boolean).sort(); return k[0] || '2025-01-01'; }
+};
+
+/* =====================================================================
+   CALCULATIONS (null-safe)
+   ===================================================================== */
+const OTC = {
+  hol: new Map(),
+  /** holiday name for a date ('' = normal day) */
+  classify(date) {
+    const k = D.key(date); if (!k) return '';
+    if (OTC.hol.has(k)) return OTC.hol.get(k) || 'Holiday';
+    if (String(S.data.settings.fridayHoliday).toLowerCase().startsWith('y') && D.dow(k) === 5) return 'Friday Attendance';
+    return '';
+  },
+  norm(r) {
+    const x = Object.assign({ id: '', name: '', discipline: '', empId: '', pkg: '', date: '', hours: 0, holiday: '', notes: '', status: 'Pending', apprBy: '', apprAt: '', created: '' }, r);
+    x.hours = +x.hours || 0; x.date = D.key(x.date); x.status = x.status || 'Pending';
+    if (x.holiday === undefined || x.holiday === null) x.holiday = '';
+    return x;
+  },
+  isHol(r) { return !!String(r.holiday || '').trim(); },
+  valid(r) { return r.status !== 'Rejected'; },
+  /** records in range + filters (rejected excluded) */
+  sel(from, to, f = S.ui.f) {
+    return S.data.records.filter(r => OTC.valid(r) && D.inRange(r.date, from, to) && (!f.pkg || r.pkg === f.pkg) && (!f.disc || r.discipline === f.disc) && (!f.eng || r.name === f.eng));
+  },
+  totals(list) {
+    const hol = sum(list.filter(OTC.isHol).map(r => r.hours)), all = sum(list.map(r => r.hours));
+    const engs = new Set(list.map(r => r.name));
+    return { all, hol, norm: all - hol, n: list.length, engs: engs.size, avgRec: list.length ? all / list.length : null, avgEng: engs.size ? all / engs.size : null };
+  },
+  /** engineer-day totals and engineer-month totals (rejected excluded) */
+  dayTotals(list) { return sumBy(list, r => r.name + '|' + r.date, r => r.hours); },
+  monthTotals(list) { return sumBy(list, r => r.name + '|' + D.monthKey(r.date), r => r.hours); },
+  statusBadge(s) {
+    if (s === 'Approved') return `<span class="badge b-green">✓ ${t('stApproved')}</span>`;
+    if (s === 'Rejected') return `<span class="badge b-red">✕ ${t('stRejected')}</span>`;
+    return `<span class="badge b-amber">⏳ ${t('stPending')}</span>`;
+  },
+  holBadge(r) { return OTC.isHol(r) ? `<span class="badge b-violet" title="${esc(r.holiday)}">🌙 ${t('holOT')}</span>` : `<span class="badge b-grey">${t('normOT')}</span>`; },
+  engInfo(name) { return S.data.engineers.find(e => e.name === name) || {}; },
+  pkgName(code) { const p = S.data.packages.find(p => p.code === code); return p ? p.name : ''; },
+  alerts(list) {
+    const st = S.data.settings, md = +st.maxDaily || 8, mm = +st.maxMonthly || 60, am = +st.amber || 0.9;
+    const day = Object.entries(OTC.dayTotals(list)).filter(([, v]) => v > md).map(([k, v]) => { const [n, d] = k.split('|'); return { name: n, date: d, hours: v }; });
+    const mt = Object.entries(OTC.monthTotals(list));
+    const mon = mt.filter(([, v]) => v > mm).map(([k, v]) => { const [n, m] = k.split('|'); return { name: n, month: m, hours: v }; });
+    const amb = mt.filter(([, v]) => v >= am * mm && v <= mm).map(([k, v]) => { const [n, m] = k.split('|'); return { name: n, month: m, hours: v }; });
+    return { day, mon, amb, md, mm, am };
+  }
+};
+
+/* =====================================================================
+   DEMO DATA (fake — generated in the page, never sent anywhere)
+   ===================================================================== */
+APP.demoData = function () {
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const engineers = [['Ahmed Samir', 'Senior Civil Eng.'], ['Omar Fathy', 'Junior Civil Eng.'], ['Youssef Adel', 'Senior Survey Eng.'], ['Karim Nabil', 'Junior Electrical Eng.'],
+    ['Mostafa Hany', 'Senior Mechanical Eng.'], ['Tarek Wael', 'Junior Arch Eng.'], ['Hossam Reda', 'Senior Civil Eng.'], ['Mahmoud Ezz', 'Junior Survey Eng.'], ['Sherif Lotfy', 'Senior Steel Structure Eng.'],
+    ['Amr Magdy', 'Junior Civil Eng.'], ['Ali Hamdy', 'Senior Electrical Eng.'], ['Bassem Gad', 'Senior Document Control']].map((e, i) => ({ name: e[0], discipline: e[1], empId: String(7000 + i * 37), status: i === 11 ? 'Inactive' : 'Active' }));
+  const packages = [['CP039', 'SPORT CLUB'], ['CP042', 'SPORT CLUB-PHASE 2'], ['CP029', 'SECTOR CENTER'], ['CP007', 'ARRIVAL FEATURES'], ['CP008', 'GRAND MOSQUE'], ['CP031', 'BUS STATION']].map(p => ({ code: p[0], name: p[1] }));
+  const td = D.today(), y = td.getFullYear();
+  const holidays = [];
+  for (let d = D.add(td, -170); d <= D.add(td, 40); d = D.add(d, 1)) if (d.getDay() === 5) holidays.push({ date: D.fmt(d), name: 'Friday Attendance' });
+  holidays.push({ date: D.fmt(D.add(td, -40)), name: 'Official Holiday' }, { date: D.fmt(D.add(td, 25)), name: 'Official Holiday' });
+  OTC.hol = new Map(holidays.map(h => [h.date, h.name]));
+  const records = []; let id = 1;
+  for (let i = 0; i < 300; i++) {
+    const e = pick(engineers.slice(0, 11)), daysAgo = Math.floor(rnd() * 160), date = D.fmt(D.add(td, -daysAgo));
+    const hours = pick([3, 4, 5, 6, 6, 7, 8, 8, 8, 9, 10, 11]), holiday = OTC.hol.get(date) || '';
+    const st = daysAgo < 6 ? (rnd() < .75 ? 'Pending' : 'Approved') : (rnd() < .93 ? 'Approved' : 'Rejected');
+    records.push({ id: 'OT-' + String(id++).padStart(4, '0'), name: e.name, discipline: e.discipline, empId: e.empId, pkg: pick(packages).code, date, hours, holiday,
+      notes: pick(['Night pouring works', 'Night pouring works', 'Works Inspection', 'Works Inspection', 'Factory visit', 'Survey works']), status: st,
+      apprBy: st === 'Pending' ? '' : 'APM', apprAt: st === 'Pending' ? '' : D.fmt(D.add(td, -Math.max(0, daysAgo - 2))), created: D.fmt(D.add(td, -daysAgo)) + 'T22:15:00' });
+  }
+  return { engineers, packages, holidays, records, settings: { project: 'NOOR PROJECT', contractor: 'Main Contractor', consultant: 'Consultant', client: 'Client', pm: 'PM Firm', maxDaily: 8, maxMonthly: 60, amber: 0.9, fridayHoliday: 'Yes' } };
+};
+
+/* =====================================================================
+   VIEWS
+   ===================================================================== */
+APP.views = {};
+const activeEngineers = () => S.data.engineers.filter(e => String(e.status || 'Active').toLowerCase() !== 'inactive');
+function filtersBar(rerender, withEng) {
+  const d = S.data, f = S.ui.f;
+  return `<div class="toolbar card no-print">
+    <div class="field"><label for="fPkg">${t('pkg')}</label><select class="input" id="fPkg">${optionList(d.packages.map(p => [p.code, p.code + ' — ' + p.name]), f.pkg, t('all'))}</select></div>
+    <div class="field"><label for="fDisc">${t('discipline')}</label><select class="input" id="fDisc">${optionList(uniq(d.engineers.map(e => e.discipline)), f.disc, t('all'))}</select></div>
+    ${withEng ? `<div class="field wide"><label for="fEng">${t('engineer')}</label><select class="input" id="fEng">${optionList(d.engineers.map(e => e.name), f.eng, t('all'))}</select></div>` : ''}
+  </div>`;
+}
+function bindFilters(rerender) {
+  ['fPkg', 'fDisc', 'fEng'].forEach(id => { const el = $('#' + id); if (el) el.addEventListener('change', () => { S.ui.f.pkg = $('#fPkg').value; S.ui.f.disc = $('#fDisc').value; S.ui.f.eng = $('#fEng') ? $('#fEng').value : ''; rerender(); }); });
+}
+
+/* ---------- ENGINEER: log OT ---------- */
+APP.views.entry = function (m) {
+  const d = S.data, st = d.settings, me = S.ui.me;
+  const draft = S.ui.draft || { pkg: '', date: D.todayStr(), hours: '', notes: '' };
+  m.innerHTML = `
+  <div class="hero"><h2>${t('hello')}</h2><div class="sub">${t('entrySub')}</div></div>
+  <div class="grid g32">
+    <form class="card" id="otForm" novalidate>
+      <div class="form-grid">
+        <div class="field span2"><label for="eName" class="req">${t('pickName')}</label><select class="input" id="eName">${optionList(activeEngineers().map(e => e.name), me, t('choose'))}</select></div>
+        <div class="field"><label for="ePkg" class="req">${t('pkg')}</label><select class="input" id="ePkg">${optionList(d.packages.map(p => [p.code, p.code + ' — ' + p.name]), draft.pkg, t('choose'))}</select></div>
+        <div class="field"><label for="eDate" class="req">${t('date')}</label><input class="input ltr" id="eDate" type="date" value="${esc(draft.date)}" max="${D.todayStr()}"></div>
+        <div class="field span2"><label for="eHours" class="req">${t('hours')}</label>
+          <div class="row"><div class="chips" id="hChips">${[2, 3, 4, 5, 6, 7, 8, 10, 12].map(h => `<button type="button" class="chip" data-h="${h}" aria-pressed="${+draft.hours === h}">${h}</button>`).join('')}</div>
+          <input class="input ltr" id="eHours" type="number" min="0.5" max="16" step="0.5" value="${esc(draft.hours)}" style="max-width:120px" inputmode="decimal"></div></div>
+        <div class="field span2"><label for="eNotes">${t('workType')}</label>
+          <div class="chips" id="nChips" style="margin-bottom:6px">${NOTE_PRESETS.map(n => `<button type="button" class="chip" data-n="${esc(n)}" aria-pressed="${draft.notes === n}">${esc(n)}</button>`).join('')}</div>
+          <input class="input" id="eNotes" maxlength="200" value="${esc(draft.notes)}"></div>
+        <div class="span2" id="dayKind"></div>
+        <div class="err-line span2" id="eErr" role="alert"></div>
+        <div class="span2"><button class="btn block" type="submit" id="eSubmit">🌙 ${t('submitOT')}</button></div>
+      </div>
+    </form>
+    <div class="card" id="meCard"></div>
+  </div>`;
+  const upd = () => {
+    S.ui.draft = { pkg: $('#ePkg').value, date: $('#eDate').value, hours: $('#eHours').value, notes: $('#eNotes').value };
+    const hol = OTC.classify($('#eDate').value);
+    $('#dayKind').innerHTML = D.parse($('#eDate').value) ? (hol ? `<span class="badge b-violet">🌙 ${t('isHoliday')} · ${esc(hol)}</span>` : `<span class="badge b-grey">☀ ${t('isNormal')}</span>`) : '';
+    $$('#hChips .chip').forEach(c => c.setAttribute('aria-pressed', String(+c.dataset.h === +$('#eHours').value)));
+    $$('#nChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.n === $('#eNotes').value)));
+    renderMeCard();
+  };
+  $('#eName').addEventListener('change', async () => { S.ui.me = $('#eName').value; await loadMine(); upd(); });
+  ['ePkg', 'eDate', 'eHours', 'eNotes'].forEach(id => $('#' + id).addEventListener('input', upd));
+  $('#hChips').addEventListener('click', e => { const c = e.target.closest('[data-h]'); if (c) { $('#eHours').value = c.dataset.h; upd(); } });
+  $('#nChips').addEventListener('click', e => { const c = e.target.closest('[data-n]'); if (c) { $('#eNotes').value = c.dataset.n; upd(); } });
+  $('#otForm').addEventListener('submit', e => { e.preventDefault(); submitOT(); });
+  upd();
+};
+/** load the chosen engineer's records (engineer role gets only their own) */
+async function loadMine() {
+  const me = S.ui.me; S.ui.mine = [];
+  if (!me) return;
+  if (S.demo || S.role !== 'engineer') { S.ui.mine = S.data.records.filter(r => r.name === me); return; }
+  try { const r = await api({ fn: 'myRecords', name: me }); S.ui.mine = (r.records || []).map(OTC.norm); }
+  catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
+}
+function renderMeCard() {
+  const box = $('#meCard'); if (!box) return;
+  const me = S.ui.me, st = S.data.settings;
+  if (!me) { box.innerHTML = `<div class="state"><div class="ico">👷</div><h3>${t('pickNameFirst')}</h3></div>`; return; }
+  const date = D.key($('#eDate') ? $('#eDate').value : '') || D.todayStr(), mk = date.slice(0, 7), mine = S.ui.mine.filter(OTC.valid);
+  const dayT = sum(mine.filter(r => r.date === date).map(r => r.hours)), monT = sum(mine.filter(r => D.monthKey(r.date) === mk).map(r => r.hours));
+  const add = +($('#eHours') ? $('#eHours').value : 0) || 0, md = +st.maxDaily, mm = +st.maxMonthly;
+  const col = (v, lim) => v > lim ? 'var(--red)' : v >= lim * (+st.amber || .9) ? 'var(--amber)' : 'var(--green)';
+  const info = OTC.engInfo(me);
+  box.innerHTML = `<h3>👷 ${esc(me)}</h3><div class="muted" style="margin-top:-8px;margin-bottom:12px">${esc(info.discipline || '')} · <span class="ltr">#${esc(info.empId || '')}</span></div>
+    <div class="field"><span class="lbl">${t('todayTotal')} (<span class="ltr">${date}</span>)</span>
+      <div class="row"><b class="num-f" style="font-size:1.6em">${n1(dayT + add)}</b><span class="muted">/ ${md} ${t('h')}</span></div>${bar((dayT + add) / md * 100, col(dayT + add, md))}</div>
+    <div class="field" style="margin-top:14px"><span class="lbl">${t('monthTotal')} (${D.monthLabel(mk)})</span>
+      <div class="row"><b class="num-f" style="font-size:1.6em">${n1(monT + add)}</b><span class="muted">/ ${mm} ${t('h')}</span></div>${bar((monT + add) / mm * 100, col(monT + add, mm))}</div>
+    ${dayT + add > md ? `<div class="confirm-box" style="margin-top:12px;background:var(--amber-bg)">⚠️ ${t('overDaily')}</div>` : ''}
+    <h3 style="margin-top:18px">${t('myRecords')}</h3>
+    ${S.ui.mine.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(r => `<div class="row" style="padding:8px 0;border-bottom:1px solid #eef1f5"><span class="ltr num-f">${r.date}</span><b>${r.pkg}</b><span class="num-f">${n1(r.hours)} ${t('h')}</span><span class="spacer"></span>${OTC.statusBadge(r.status)}</div>`).join('') || `<p class="muted">${t('none')}</p>`}`;
+}
+function submitOT() {
+  const v = { name: $('#eName').value, pkg: $('#ePkg').value, date: $('#eDate').value, hours: +$('#eHours').value, notes: $('#eNotes').value.trim() };
+  const err = m => { $('#eErr').textContent = m; };
+  if (!v.name || !v.pkg || !v.date || !$('#eHours').value) return err(t('required'));
+  if (!D.parse(v.date)) return err(t('badDate'));
+  if (v.date > D.todayStr()) return err(t('futureDate'));
+  if (!(v.hours >= 0.5 && v.hours <= 16)) return err(t('hoursBad'));
+  if (S.ui.mine.some(r => r.pkg === v.pkg && r.date === v.date && r.status !== 'Rejected')) return err(t('dupWarn'));
+  err('');
+  openModal(t('submitOT'), `<div class="confirm-box">${esc(t('confirmOT', { h: v.hours, n: v.name, d: v.date, p: v.pkg }))}</div>
+    <div class="detail-grid"><div><span>${t('holiday')}</span>${esc(OTC.classify(v.date) || '—')}</div><div><span>${t('workType')}</span>${dash(v.notes)}</div></div>
+    <div class="err-line" id="cErr" role="alert"></div>`,
+    `<button class="btn sec" type="button" data-close>${t('back')}</button><button class="btn" type="button" id="cGo">${t('confirm')}</button>`);
+  $('#cGo').addEventListener('click', async () => {
+    const b = $('#cGo'); if (b.disabled) return; b.disabled = true; b.textContent = t('sending'); lockModal(true);
+    try {
+      const r = await act({ fn: 'addRecord', name: v.name, pkg: v.pkg, date: v.date, hours: v.hours, notes: v.notes }, () => {
+        const e = OTC.engInfo(v.name), rec = OTC.norm({ id: 'OT-D' + Date.now(), name: v.name, discipline: e.discipline, empId: e.empId, pkg: v.pkg, date: v.date, hours: v.hours, holiday: OTC.classify(v.date), notes: v.notes, status: 'Pending', created: new Date().toISOString() });
+        S.data.records.push(rec); return { ok: true, record: rec };
+      });
+      const rec = OTC.norm(r.record || {});
+      if (!S.demo) { S.ui.mine.push(rec); if (S.role !== 'engineer') S.data.records.push(rec); }
+      else S.ui.mine = S.data.records.filter(x => x.name === v.name);
+      lockModal(false); closeModal(); toast(t('otSaved'), 'ok'); if (r.warning) toast(r.warning, 'warn', 5000);
+      S.ui.draft = { pkg: v.pkg, date: D.todayStr(), hours: '', notes: '' }; APP.views.entry($('#main'));
+    } catch (e) { if (e.handled) return; lockModal(false); $('#cErr').textContent = errMsg(e); b.disabled = false; b.textContent = t('retry'); }
+  });
+}
+
+/* ---------- ENGINEER: my OT ---------- */
+APP.views.mine = function (m) {
+  const me = S.ui.me, mk = S.ui.mineMonth || D.todayStr().slice(0, 7);
+  const months = uniq(S.ui.mine.map(r => D.monthKey(r.date)).concat([D.todayStr().slice(0, 7)])).reverse();
+  const list = S.ui.mine.filter(r => !mk || D.monthKey(r.date) === mk).sort((a, b) => b.date.localeCompare(a.date));
+  const T = OTC.totals(list.filter(OTC.valid)), st = S.data.settings;
+  m.innerHTML = pageTitle(t('tMine'), me ? esc(me) : '') + `
+  <div class="toolbar card"><div class="field wide"><label for="mName">${t('pickName')}</label><select class="input" id="mName">${optionList(activeEngineers().map(e => e.name), me, t('choose'))}</select></div>
+    <div class="field narrow"><label for="mMonth">${t('month')}</label><select class="input" id="mMonth">${optionList(months.map(k => [k, D.monthLabel(k)]), mk, t('all'))}</select></div></div>
+  ${!me ? stateBox('👷', t('pickNameFirst')) : `
+  <div class="kpis">
+    ${kpi(t('totalOT'), n1(T.all) + ` <small>/ ${st.maxMonthly} ${t('h')}</small>`, { cls: T.all > st.maxMonthly ? 'red' : 'accent', icon: '⏱', hint: bar(T.all / st.maxMonthly * 100, T.all > st.maxMonthly ? 'var(--red)' : '') })}
+    ${kpi(t('holOT'), n1(T.hol), { cls: 'violet', icon: '🌙' })}${kpi(t('normOT'), n1(T.norm), { icon: '☀' })}
+    ${kpi(t('stPending'), list.filter(r => r.status === 'Pending').length, { cls: 'amber', icon: '⏳' })}
+  </div>
+  <p class="hint-line">ℹ ${t('canDelete')}</p>
+  ${tableHTML([
+    { k: 'date', label: t('date'), fmt: r => `<span class="ltr num-f">${r.date}</span>` }, { k: 'pkg', label: t('pkg') },
+    { k: 'hours', label: t('hours'), cls: 'n', fmt: r => n1(r.hours) }, { k: 'holiday', label: t('holiday'), fmt: OTC.holBadge },
+    { k: 'notes', label: t('notes'), full: true }, { k: 'status', label: t('status'), fmt: r => OTC.statusBadge(r.status) },
+    { k: 'act', label: '', cls: 'act', fmt: r => canEngDelete(r) ? `<button class="btn sm sec" type="button" data-del="${esc(r.id)}">🗑 ${t('del')}</button>` : '' }
+  ], list, { emptyIcon: '🌙' })}`}`;
+  $('#mName').addEventListener('change', async () => { S.ui.me = $('#mName').value; await loadMine(); APP.views.mine(m); });
+  $('#mMonth').addEventListener('change', () => { S.ui.mineMonth = $('#mMonth').value; APP.views.mine(m); });
+  $$('[data-del]').forEach(b => b.addEventListener('click', () => deleteRecord(b.dataset.del, () => APP.views.mine(m))));
+  if (me && !S.ui.mine.length && !S.ui.mineLoaded) { S.ui.mineLoaded = true; loadMine().then(() => APP.views.mine(m)); }
+};
+function canEngDelete(r) {
+  if (S.role === 'admin') return true;
+  if (r.status !== 'Pending') return false;
+  const c = new Date(r.created); return !isNaN(c) && (Date.now() - c.getTime()) < 24 * 3600 * 1000;
+}
+async function deleteRecord(id, after) {
+  if (!await confirmBox(t('delQ'), t('del'), true)) return;
+  try {
+    await act({ fn: 'deleteRecord', id, name: S.ui.me || '' }, () => { S.data.records = S.data.records.filter(r => r.id !== id); });
+    S.data.records = S.data.records.filter(r => r.id !== id); S.ui.mine = S.ui.mine.filter(r => r.id !== id);
+    toast(t('deleteOk'), 'ok'); after && after();
+  } catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
+}
+
+/* ---------- DASHBOARD ---------- */
+APP.views.dash = function (m) {
+  const { from, to } = S.ui.range, list = OTC.sel(from, to), T = OTC.totals(list), st = S.data.settings;
+  const pend = S.data.records.filter(r => r.status === 'Pending').length;
+  const al = OTC.alerts(S.data.records.filter(OTC.valid).filter(r => D.inRange(r.date, from, to)));
+  // previous equal-length period
+  const len = D.diffStr(from, to) + 1, pF = D.addStr(from, -len), pT = D.addStr(from, -1), P = OTC.totals(OTC.sel(pF, pT));
+  m.innerHTML = pageTitle(t('tDash'), `<span class="ltr">${from} → ${to}</span>`, `<button class="btn navy sm" type="button" data-action="print">🖨 ${t('print')}</button>`) +
+  rangeBar() + filtersBar(null, true) + `
+  <div class="kpis">
+    ${kpi(t('totalOT'), n1(T.all) + ` <small>${t('h')}</small>`, { cls: 'accent', icon: '⏱', big: true, hint: arrow(T.all, P.all) + ' ' + t('prev') })}
+    ${kpi(t('holOT'), n1(T.hol), { cls: 'violet', icon: '🌙', hint: pc(pct(T.hol, T.all)) })}
+    ${kpi(t('normOT'), n1(T.norm), { icon: '☀', hint: pc(pct(T.norm, T.all)) })}
+    ${kpi(t('records'), n0(T.n), { cls: 'blue', icon: '🗂' })}
+    ${kpi(t('activeEng'), T.engs, { icon: '👷' })}
+    ${kpi(t('avgRec'), n1(T.avgRec), { icon: '⌀' })}
+    ${kpi(t('avgEng'), n1(T.avgEng), { icon: '⚖' })}
+    ${kpi(t('pendingN'), pend, { cls: pend ? 'amber' : 'green', icon: '⏳' })}
+    ${kpi(t('alertsN'), al.day.length + al.mon.length, { cls: (al.day.length + al.mon.length) ? 'red' : 'green', icon: '🚨', hint: `${al.day.length} ${t('dailyBreach')} · ${al.mon.length} ${t('monthlyBreach')}` })}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>${t('monthlyTrend')}</h3><div class="chart-box"><canvas id="cMon" role="img" aria-label="${t('monthlyTrend')}"></canvas></div></div>
+    <div class="card"><h3>${t('dailyTrend')}</h3><div class="chart-box"><canvas id="cDay" role="img" aria-label="${t('dailyTrend')}"></canvas></div></div>
+    <div class="card"><h3>${t('byPkg')}</h3><div class="chart-box"><canvas id="cPkg" role="img" aria-label="${t('byPkg')}"></canvas></div></div>
+    <div class="card"><h3>${t('byDisc')}</h3><div class="chart-box"><canvas id="cDisc" role="img" aria-label="${t('byDisc')}"></canvas></div></div>
+    <div class="card"><h3>${t('topEng')}</h3>${hbars(topEntries(sumBy(list, r => r.name, r => r.hours), 10), { fmt: v => n1(v) + ' ' + t('h') })}</div>
+    <div class="card"><h3>${t('byDow')}</h3><div class="chart-box sm"><canvas id="cDow" role="img" aria-label="${t('byDow')}"></canvas></div>
+      <h3 style="margin-top:16px">${t('byType')}</h3>${hbars(topEntries(sumBy(list, r => r.notes || '—', r => r.hours), 6), { fmt: v => n1(v) + ' ' + t('h'), color: 'var(--accent)' })}</div>
+  </div>
+  <div class="card mt"><h3>${t('calendar')} — ${D.monthLabel(to.slice(0, 7))}</h3>${calendarHeat(list, to.slice(0, 7))}</div>`;
+  bindRange(() => APP.views.dash(m)); bindFilters(() => APP.views.dash(m));
+  // charts
+  const months = []; { let d = D.parse(from); d = new Date(d.getFullYear(), d.getMonth(), 1); const e = D.parse(to); let g = 0; while (d <= e && g++ < 36) { months.push(D.fmt(d).slice(0, 7)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); } }
+  const mh = sumBy(list.filter(OTC.isHol), r => D.monthKey(r.date), r => r.hours), mn = sumBy(list.filter(r => !OTC.isHol(r)), r => D.monthKey(r.date), r => r.hours);
+  mkChart('cMon', { type: 'bar', data: { labels: months.map(D.monthLabel), datasets: [{ label: t('holOT'), data: months.map(k => mh[k] || 0), backgroundColor: '#7a5cf0', borderRadius: 6 }, { label: t('normOT'), data: months.map(k => mn[k] || 0), backgroundColor: '#F5A524', borderRadius: 6 }] }, options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
+  let days = D.days(from, to); if (days.length > 120) days = days.slice(-120);
+  const dh = sumBy(list, r => r.date, r => r.hours);
+  mkChart('cDay', { type: 'line', data: { labels: days.map(d => d.slice(5)), datasets: [lineDs(t('hours'), days.map(d => dh[d] || 0), '#3b2f8f')] }, options: { scales: { x: {}, y: { beginAtZero: true } } } });
+  const pk = topEntries(sumBy(list, r => r.pkg, r => r.hours), 12);
+  mkChart('cPkg', { type: 'bar', data: { labels: pk.map(x => x[0]), datasets: [{ label: t('hours'), data: pk.map(x => x[1]), backgroundColor: pk.map((x, i) => PAL[i % PAL.length]), borderRadius: 8 }] }, options: { plugins: { legend: { display: false } }, scales: { x: {}, y: { beginAtZero: true } } } });
+  const dc = topEntries(sumBy(list, r => r.discipline, r => r.hours), 10);
+  mkChart('cDisc', { type: 'doughnut', data: { labels: dc.map(x => x[0]), datasets: [{ data: dc.map(x => x[1]), backgroundColor: PAL, borderColor: '#fff', borderWidth: 2 }] }, options: { cutout: '60%', plugins: { legend: { position: 'right', rtl: LANG === 'ar' } } } });
+  const order = [6, 0, 1, 2, 3, 4, 5], dw = sumBy(list, r => D.dow(r.date), r => r.hours);
+  mkChart('cDow', { type: 'bar', data: { labels: order.map(i => D.dayName(i, true)), datasets: [{ label: t('hours'), data: order.map(i => dw[i] || 0), backgroundColor: order.map(i => i === 5 ? '#7a5cf0' : '#3b2f8f'), borderRadius: 8 }] }, options: { plugins: { legend: { display: false } }, scales: { x: {}, y: { beginAtZero: true } } } });
+};
+function calendarHeat(list, mk) {
+  const [y, mo] = mk.split('-').map(Number), first = new Date(y, mo - 1, 1), nDays = new Date(y, mo, 0).getDate();
+  const dh = sumBy(list.filter(r => D.monthKey(r.date) === mk), r => r.date, r => r.hours), max = Math.max(1, ...Object.values(dh));
+  const order = [6, 0, 1, 2, 3, 4, 5], lead = order.indexOf(first.getDay());
+  let cells = Array.from({ length: lead }, () => '<div></div>');
+  for (let i = 1; i <= nDays; i++) {
+    const k = mk + '-' + String(i).padStart(2, '0'), v = dh[k] || 0, a = v / max;
+    cells.push(`<div title="${k}: ${n1(v)} h" style="border-radius:10px;padding:6px 4px;text-align:center;background:${v ? `rgba(59,47,143,${0.12 + a * 0.8})` : '#f3f5f9'};color:${a > .5 ? '#fff' : 'var(--ink)'};${OTC.classify(k) ? 'outline:2px solid #F5A524;outline-offset:-2px;' : ''}"><div style="font-size:.72em;opacity:.8">${i}</div><b class="num-f" style="font-size:.9em">${v ? n1(v) : ''}</b></div>`);
+  }
+  return `<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px">${order.map(i => `<div class="muted" style="text-align:center;font-size:.75em;font-weight:800">${D.dayName(i, true)}</div>`).join('')}${cells.join('')}</div>
+  <div class="legend-dots" style="margin-top:8px"><span><i style="background:#F5A524"></i>${t('holiday')}</span><span><i style="background:rgba(59,47,143,.9)"></i>${t('hours')}</span></div>`;
+}
+
+/* ---------- KPIs (with formulas) ---------- */
+APP.views.kpi = function (m) {
+  const { from, to } = S.ui.range, list = OTC.sel(from, to), T = OTC.totals(list), st = S.data.settings, all = S.data.records.filter(r => D.inRange(r.date, from, to) && (!S.ui.f.pkg || r.pkg === S.ui.f.pkg));
+  const nDays = Math.max(1, D.days(from, to).length), len = nDays, P = OTC.totals(OTC.sel(D.addStr(from, -len), D.addStr(from, -1)));
+  const byDay = sumBy(list, r => r.date, r => r.hours), peak = topEntries(byDay, 1)[0];
+  const byEng = topEntries(sumBy(list, r => r.name, r => r.hours), 999), top5 = sum(byEng.slice(0, 5).map(x => x[1]));
+  const dec = all.filter(r => r.status !== 'Pending'), appr = all.filter(r => r.status === 'Approved'), rej = all.filter(r => r.status === 'Rejected');
+  const lags = appr.map(r => D.diffStr(String(r.created).slice(0, 10), r.apprAt)).filter(x => isNum(x) && x >= 0);
+  const dayT = OTC.dayTotals(list), overRecs = list.filter(r => (dayT[r.name + '|' + r.date] || 0) > st.maxDaily).length;
+  const monT = OTC.monthTotals(list), monVals = Object.values(monT);
+  const pkgTop = topEntries(sumBy(list, r => r.pkg, r => r.hours), 1)[0];
+  const fri = sum(list.filter(r => D.dow(r.date) === 5).map(r => r.hours)), pour = sum(list.filter(r => /pour/i.test(r.notes)).map(r => r.hours));
+  m.innerHTML = pageTitle(t('tKpi'), `<span class="ltr">${from} → ${to}</span> · ${nDays} ${t('days')}`, `<button class="btn navy sm" type="button" data-action="print">🖨 ${t('print')}</button>`) + rangeBar() + filtersBar(null, false) + `
+  <div class="kpis">
+    ${kpi(t('totalOT'), n1(T.all), { cls: 'accent', formula: 'Σ hours (excl. Rejected)' })}
+    ${kpi(t('momChange'), arrow(T.all, P.all), { formula: 'Total − total of previous equal period', hint: n1(P.all) + ' → ' + n1(T.all) })}
+    ${kpi(t('holShare'), pc(pct(T.hol, T.all)), { cls: 'violet', formula: 'Holiday OT ÷ Total OT × 100' })}
+    ${kpi(t('perWorkDay'), n1(T.all / nDays), { formula: 'Total OT ÷ days in period' })}
+    ${kpi(t('peakDay'), peak ? `<span class="ltr">${peak[0].slice(5)}</span>` : '—', { hint: peak ? n1(peak[1]) + ' ' + t('h') : '', formula: 'max Σ hours by date' })}
+    ${kpi(t('peakEng'), byEng[0] ? esc(byEng[0][0].split(' ').slice(0, 2).join(' ')) : '—', { hint: byEng[0] ? n1(byEng[0][1]) + ' ' + t('h') : '', formula: 'max Σ hours by engineer' })}
+    ${kpi(t('top5Share'), pc(pct(top5, T.all)), { cls: 'amber', formula: 'Σ hours of top 5 engineers ÷ Total' })}
+    ${kpi(t('busiestPkg'), pkgTop ? pkgTop[0] : '—', { hint: pkgTop ? n1(pkgTop[1]) + ' ' + t('h') : '', formula: 'max Σ hours by package' })}
+    ${kpi(t('avgRec'), n1(T.avgRec), { formula: 'Total ÷ records' })}
+    ${kpi(t('recPerEng'), n1(T.engs ? T.n / T.engs : null), { formula: 'Records ÷ active engineers' })}
+    ${kpi(t('apprRate'), pc(pct(appr.length, dec.length)), { cls: 'green', formula: 'Approved ÷ (Approved + Rejected)' })}
+    ${kpi(t('rejRate'), pc(pct(rej.length, dec.length)), { cls: 'red', formula: 'Rejected ÷ (Approved + Rejected)' })}
+    ${kpi(t('apprLag'), n1(mean(lags)) + ` <small>${t('days')}</small>`, { formula: 'mean(Approved at − Logged at)' })}
+    ${kpi(t('overDailyPct'), pc(pct(overRecs, T.n)), { cls: 'red', formula: 'records on engineer-days > daily limit ÷ records' })}
+    ${kpi(t('engOverMonthly'), monVals.filter(v => v > st.maxMonthly).length, { cls: 'red', formula: 'count(engineer-month Σ > ' + st.maxMonthly + ' h)' })}
+    ${kpi(t('utilization'), pc(pct(mean(monVals), st.maxMonthly)), { formula: 'mean(engineer-month Σ) ÷ monthly limit' })}
+    ${kpi(t('fridayShare'), pc(pct(fri, T.all)), { cls: 'violet', formula: 'Σ Friday hours ÷ Total' })}
+    ${kpi(t('pourShare'), pc(pct(pour, T.all)), { cls: 'accent', formula: 'Σ hours where notes ~ "pour" ÷ Total' })}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>${t('byDisc')}</h3>${hbars(topEntries(sumBy(list, r => r.discipline, r => r.hours), 12), { fmt: v => n1(v) + ' ' + t('h'), color: (k, i) => PAL[i % PAL.length] })}</div>
+    <div class="card"><h3>${t('byPkg')}</h3>${hbars(topEntries(sumBy(list, r => r.pkg, r => r.hours), 12), { fmt: v => n1(v) + ' ' + t('h'), label: k => k + ' ' + OTC.pkgName(k) })}</div>
+  </div>`;
+  bindRange(() => APP.views.kpi(m)); bindFilters(() => APP.views.kpi(m));
+};
+
+/* ---------- APPROVALS (manager/admin) ---------- */
+APP.views.approve = function (m) {
+  const f = S.ui.af || (S.ui.af = { pkg: '', name: '' });
+  const pend = S.data.records.filter(r => r.status === 'Pending' && (!f.pkg || r.pkg === f.pkg) && (!f.name || r.name === f.name)).sort((a, b) => a.date.localeCompare(b.date));
+  const dayT = OTC.dayTotals(S.data.records.filter(OTC.valid)), st = S.data.settings;
+  m.innerHTML = pageTitle(t('tApprove'), `${pend.length} ${t('stPending')}`) + `
+  <div class="toolbar card"><div class="field"><label for="aPkg">${t('pkg')}</label><select class="input" id="aPkg">${optionList(S.data.packages.map(p => p.code), f.pkg, t('all'))}</select></div>
+    <div class="field wide"><label for="aName">${t('engineer')}</label><select class="input" id="aName">${optionList(uniq(S.data.records.filter(r => r.status === 'Pending').map(r => r.name)), f.name, t('all'))}</select></div>
+    <div class="row" style="align-self:flex-end"><button class="btn sec" type="button" id="aAll">☑ ${t('selectAll')}</button><button class="btn green" type="button" id="aOk" disabled>✓ ${t('approveSel')}</button><button class="btn red" type="button" id="aNo" disabled>✕ ${t('rejectSel')}</button></div></div>
+  ${pend.length ? tableHTML([
+    { k: 'sel', label: '', cls: 'sel', fmt: r => `<input type="checkbox" class="aChk" value="${esc(r.id)}" aria-label="${esc(r.id)}">` },
+    { k: 'date', label: t('date'), fmt: r => `<span class="ltr num-f">${r.date}</span>` }, { k: 'name', label: t('engineer'), full: true, fmt: r => `<b>${esc(r.name)}</b><div class="muted" style="font-size:.85em">${esc(r.discipline)}</div>` },
+    { k: 'pkg', label: t('pkg') }, { k: 'hours', label: t('hours'), cls: 'n', fmt: r => numPill(r.hours, st.maxDaily * .99, st.maxDaily) },
+    { k: 'day', label: t('todayTotal'), cls: 'n', fmt: r => numPill(dayT[r.name + '|' + r.date], st.maxDaily * .99, st.maxDaily) },
+    { k: 'holiday', label: t('holiday'), fmt: OTC.holBadge }, { k: 'notes', label: t('notes'), full: true }
+  ], pend) : stateBox('🎉', t('noPending'))}`;
+  const sync = () => { const n = $$('.aChk:checked').length; $('#aOk').disabled = $('#aNo').disabled = !n; };
+  $$('.aChk').forEach(c => c.addEventListener('change', sync));
+  $('#aAll').addEventListener('click', () => { const all = $$('.aChk'), on = all.some(c => !c.checked); all.forEach(c => c.checked = on); sync(); });
+  $('#aPkg').addEventListener('change', e => { f.pkg = e.target.value; APP.views.approve(m); });
+  $('#aName').addEventListener('change', e => { f.name = e.target.value; APP.views.approve(m); });
+  const run = async decision => {
+    const ids = $$('.aChk:checked').map(c => c.value);
+    if (!await confirmBox(t('approveQ', { a: decision === 'Approved' ? t('approveSel') : t('rejectSel'), n: ids.length }), decision === 'Approved' ? t('approveSel') : t('rejectSel'), decision !== 'Approved')) return;
+    try {
+      const by = t(S.role === 'admin' ? 'rAdmin' : 'rManager');
+      await act({ fn: 'setApproval', ids, decision }, () => ({ ok: true }));
+      S.data.records.forEach(r => { if (ids.includes(r.id)) { r.status = decision; r.apprBy = S.demo ? 'APM' : by; r.apprAt = D.todayStr(); } });
+      toast(t('approveDone', { n: ids.length }), 'ok'); APP.views.approve(m);
+    } catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
+  };
+  $('#aOk').addEventListener('click', () => run('Approved')); $('#aNo').addEventListener('click', () => run('Rejected'));
+};
+
+/* ---------- MONTHLY REPORT ---------- */
+APP.views.report = function (m) {
+  const R = S.ui.rep, st = S.data.settings, mk = R.y + '-' + String(R.m + 1).padStart(2, '0');
+  const list = S.data.records.filter(r => OTC.valid(r) && D.monthKey(r.date) === mk && (!R.pkg || r.pkg === R.pkg)).sort((a, b) => a.name.localeCompare(b.name) || a.date.localeCompare(b.date));
+  const T = OTC.totals(list), years = []; for (let y = D.today().getFullYear() - 3; y <= D.today().getFullYear(); y++) years.push(y);
+  const perEng = [...groupBy(list, r => r.name)].map(([n, rs]) => ({ name: n, discipline: rs[0].discipline, empId: rs[0].empId, ...OTC.totals(rs), n: rs.length })).sort((a, b) => b.all - a.all);
+  const title = (R.pkg ? R.pkg + ' – ' + OTC.pkgName(R.pkg) : t('allPkgs')) + ' | ' + D.monthName(R.m) + ' ' + R.y;
+  m.innerHTML = `<div class="toolbar card no-print">
+    <div class="field"><label for="rPkg">${t('pkg')}</label><select class="input" id="rPkg">${optionList(S.data.packages.map(p => [p.code, p.code + ' — ' + p.name]), R.pkg, t('allPkgs'))}</select></div>
+    <div class="field narrow"><label for="rM">${t('month')}</label><select class="input" id="rM">${optionList(Array.from({ length: 12 }, (_, i) => [i, D.monthName(i)]), R.m)}</select></div>
+    <div class="field narrow"><label for="rY">${t('year')}</label><select class="input" id="rY">${optionList(years, R.y)}</select></div>
+    <div class="row" style="margin-inline-start:auto"><button class="btn navy" type="button" data-action="print">🖨 ${t('print')}</button><button class="btn sec" type="button" id="rCopy">📋 ${t('copyText')}</button><button class="btn sec" type="button" id="rCsv">⬇ ${t('csv')}</button></div></div>
+  <article class="report">
+    <div class="rhead"><div><div class="muted" style="font-weight:800;font-size:.85em">${esc(t('rManager'))}: ${esc(st.client || '')} · PM: ${esc(st.pm || '')}</div>
+      <h2>${esc(String(st.project || '').toUpperCase())} — ${t('reportTitle')}</h2><div style="font-weight:800;color:var(--brand2)">${esc(title)}</div>
+      <small class="muted">Contractor: ${esc(st.contractor || '')} · Consultant: ${esc(st.consultant || '')} · ${t('generated')}: <span class="ltr">${D.todayStr()}</span>${S.demo ? ' · DEMO' : ''}</small></div><img src="${ICON_URI()}" alt=""></div>
+    <div class="kpis">${kpi(t('totalOT'), n1(T.all), { cls: 'accent' })}${kpi(t('holOT'), n1(T.hol), { cls: 'violet' })}${kpi(t('normOT'), n1(T.norm) )}${kpi(t('records'), T.n, { cls: 'blue' })}${kpi(t('activeEng'), T.engs)}</div>
+    ${tableHTML([
+      { k: 'i', label: '#', cls: 'n', fmt: r => list.indexOf(r) + 1 }, { k: 'name', label: t('name'), full: true, fmt: r => `<b>${esc(r.name)}</b>` }, { k: 'discipline', label: t('discipline') },
+      { k: 'empId', label: t('empId'), cls: 'n' }, { k: 'pkg', label: t('pkg') }, { k: 'date', label: t('date'), fmt: r => `<span class="ltr num-f">${r.date}</span>` },
+      { k: 'hours', label: t('hours'), cls: 'n', fmt: r => n1(r.hours) + (OTC.isHol(r) ? ' 🌙' : '') }, { k: 'cs', label: t('contractorSig'), fmt: () => '' }, { k: 'as', label: t('apmSig'), fmt: r => r.status === 'Approved' ? '✓' : '' }, { k: 'notes', label: t('notes'), full: true }
+    ], list, { flat: true, foot: { name: t('total'), hours: n1(T.all) } })}
+    <h4>${t('perEngSummary')}</h4>
+    ${tableHTML([{ k: 'name', label: t('name'), full: true, fmt: r => `<b>${esc(r.name)}</b>` }, { k: 'discipline', label: t('discipline') }, { k: 'empId', label: t('empId'), cls: 'n' }, { k: 'n', label: t('records'), cls: 'n' },
+      { k: 'hol', label: t('holOT'), cls: 'n', fmt: r => n1(r.hol) }, { k: 'norm', label: t('normOT'), cls: 'n', fmt: r => n1(r.norm) }, { k: 'all', label: t('total'), cls: 'n', fmt: r => `<b>${n1(r.all)}</b>` }], perEng, { flat: true })}
+    <div class="sign-row"><div>${t('preparedBy')}</div><div>${t('contractorSig')}</div><div>${t('apmSig')}</div></div>
+  </article>`;
+  $('#rPkg').addEventListener('change', e => { R.pkg = e.target.value; APP.views.report(m); });
+  $('#rM').addEventListener('change', e => { R.m = +e.target.value; APP.views.report(m); });
+  $('#rY').addEventListener('change', e => { R.y = +e.target.value; APP.views.report(m); });
+  $('#rCopy').addEventListener('click', () => copyText([`🌙 *${t('reportTitle')}*`, title, '', `${t('totalOT')}: ${n1(T.all)} ${t('h')}`, `${t('holOT')}: ${n1(T.hol)}`, `${t('normOT')}: ${n1(T.norm)}`, `${t('records')}: ${T.n} · ${t('activeEng')}: ${T.engs}`, '', ...perEng.map(e => `▪️ ${e.name}: ${n1(e.all)} ${t('h')}`)].join('\n')));
+  $('#rCsv').addEventListener('click', () => downloadCsv([['#', 'NAME', 'DISCIPLINE', 'EMPLOYER ID', 'PACKAGE', 'DATE', 'HOURS', 'HOLIDAY', 'STATUS', 'NOTES'], ...list.map((r, i) => [i + 1, r.name, r.discipline, r.empId, r.pkg, r.date, r.hours, r.holiday, r.status, r.notes])], `OT_${R.pkg || 'ALL'}_${mk}.csv`));
+};
+
+/* ---------- ALERTS & INTEGRITY (admin) ---------- */
+APP.views.alerts = function (m) {
+  const { from, to } = S.ui.range, recs = S.data.records.filter(r => D.inRange(r.date, from, to)), valid = recs.filter(OTC.valid);
+  const al = OTC.alerts(valid);
+  const dupKey = countBy(valid, r => r.name + '|' + r.pkg + '|' + r.date), dups = valid.filter(r => dupKey[r.name + '|' + r.pkg + '|' + r.date] > 1);
+  const fut = S.data.records.filter(r => r.date > D.todayStr());
+  const engSet = new Set(S.data.engineers.map(e => e.name)), pkgSet = new Set(S.data.packages.map(p => p.code));
+  const unk = recs.filter(r => !engSet.has(r.name) || !pkgSet.has(r.pkg));
+  const inact = recs.filter(r => String(OTC.engInfo(r.name).status || '').toLowerCase() === 'inactive');
+  const sec = (icon, title, cls, rows, cols) => `<div class="card"><h3>${icon} ${esc(title)} <span class="badge ${rows.length ? cls : 'b-green'}">${rows.length || '✓'}</span></h3>${rows.length ? tableHTML(cols, rows.slice(0, 60), { flat: true }) : `<p class="muted">${t('allClear')}</p>`}</div>`;
+  const recCols = [{ k: 'date', label: t('date'), fmt: r => `<span class="ltr num-f">${r.date}</span>` }, { k: 'name', label: t('engineer'), full: true }, { k: 'pkg', label: t('pkg') }, { k: 'hours', label: t('hours'), cls: 'n' }, { k: 'id', label: 'ID', fmt: r => `<span class="code">${esc(r.id)}</span>` }];
+  m.innerHTML = pageTitle(t('tAlerts'), `<span class="ltr">${from} → ${to}</span>`) + rangeBar() + `<div class="grid g2">
+    ${sec('🚨', t('dailyBreach') + ` (> ${al.md} ${t('h')})`, 'b-red', al.day.sort((a, b) => b.hours - a.hours), [{ k: 'date', label: t('date'), fmt: r => `<span class="ltr num-f">${r.date}</span>` }, { k: 'name', label: t('engineer'), full: true }, { k: 'hours', label: t('hours'), cls: 'n', fmt: r => numPill(r.hours, 0, al.md) }])}
+    ${sec('📛', t('monthlyBreach') + ` (> ${al.mm} ${t('h')})`, 'b-red', al.mon.sort((a, b) => b.hours - a.hours), [{ k: 'month', label: t('month'), fmt: r => D.monthLabel(r.month) }, { k: 'name', label: t('engineer'), full: true }, { k: 'hours', label: t('hours'), cls: 'n', fmt: r => numPill(r.hours, 0, al.mm) }])}
+    ${sec('🟠', t('amberZone', { p: Math.round(al.am * 100) }), 'b-amber', al.amb.sort((a, b) => b.hours - a.hours), [{ k: 'month', label: t('month'), fmt: r => D.monthLabel(r.month) }, { k: 'name', label: t('engineer'), full: true }, { k: 'hours', label: t('hours'), cls: 'n', fmt: r => `<span class="pill-n amber">${n1(r.hours)}</span>` }])}
+    ${sec('👯', t('duplicates'), 'b-amber', dups, recCols)}
+    ${sec('🔮', t('futureRecs'), 'b-red', fut, recCols)}
+    ${sec('❓', t('unknownRefs'), 'b-amber', unk, recCols)}
+    ${sec('💤', t('inactiveRecs'), 'b-grey', inact, recCols)}
+  </div>`;
+  bindRange(() => APP.views.alerts(m));
+};
+
+/* ---------- ENGINEER FILE ---------- */
+APP.views.person = function (m) {
+  const name = S.ui.person || '', recs = S.data.records.filter(r => r.name === name), valid = recs.filter(OTC.valid), T = OTC.totals(valid), info = OTC.engInfo(name);
+  const months = uniq(valid.map(r => D.monthKey(r.date))), mt = sumBy(valid, r => D.monthKey(r.date), r => r.hours), mhol = sumBy(valid.filter(OTC.isHol), r => D.monthKey(r.date), r => r.hours);
+  m.innerHTML = pageTitle(t('tPerson')) + `<div class="toolbar card"><div class="field wide"><label for="pName">${t('choosePerson')}</label><select class="input" id="pName">${optionList(S.data.engineers.map(e => e.name), name, t('choose'))}</select></div></div>
+  ${!name ? stateBox('🔎', t('choosePerson')) : `
+  <div class="hero"><div class="row"><div><h2>${esc(name)}</h2><div class="sub">${esc(info.discipline || '')} · <span class="ltr">#${esc(info.empId || '')}</span> · ${esc(info.status || '')}</div></div><span class="spacer"></span><div style="text-align:end"><div class="stat">${n1(T.all)}</div><div class="sub">${t('totalOT')}</div></div></div></div>
+  <div class="kpis">${kpi(t('holOT'), n1(T.hol), { cls: 'violet' })}${kpi(t('normOT'), n1(T.norm))}${kpi(t('records'), T.n, { cls: 'blue' })}${kpi(t('monthsActive'), months.length)}${kpi(t('avgMonth'), n1(months.length ? T.all / months.length : null), { cls: 'accent' })}${kpi(t('lastOT'), valid.length ? `<span class="ltr" style="font-size:.7em">${valid.map(r => r.date).sort().pop()}</span>` : '—')}</div>
+  <div class="grid g2"><div class="card"><h3>${t('monthlyTrend')}</h3><div class="chart-box sm"><canvas id="pMon" role="img" aria-label="${t('monthlyTrend')}"></canvas></div></div>
+    <div class="card"><h3>${t('byPkg')}</h3>${hbars(topEntries(sumBy(valid, r => r.pkg, r => r.hours), 10), { fmt: v => n1(v) + ' ' + t('h') })}</div></div>
+  <div class="mt">${tableHTML([{ k: 'date', label: t('date'), fmt: r => `<span class="ltr num-f">${r.date}</span>` }, { k: 'pkg', label: t('pkg') }, { k: 'hours', label: t('hours'), cls: 'n', fmt: r => n1(r.hours) }, { k: 'holiday', label: t('holiday'), fmt: OTC.holBadge }, { k: 'notes', label: t('notes'), full: true }, { k: 'status', label: t('status'), fmt: r => OTC.statusBadge(r.status) }], recs.slice().sort((a, b) => b.date.localeCompare(a.date)))}</div>`}`;
+  $('#pName').addEventListener('change', e => { S.ui.person = e.target.value; APP.views.person(m); });
+  if (name) mkChart('pMon', { type: 'bar', data: { labels: months.map(D.monthLabel), datasets: [{ label: t('holOT'), data: months.map(k => mhol[k] || 0), backgroundColor: '#7a5cf0', borderRadius: 6 }, { label: t('normOT'), data: months.map(k => (mt[k] || 0) - (mhol[k] || 0)), backgroundColor: '#F5A524', borderRadius: 6 }] }, options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
+};
+
+/* ---------- RECORDS (admin) ---------- */
+APP.views.records = function (m) {
+  const { from, to } = S.ui.range, f = S.ui.f, q = (S.ui.rq || '').toLowerCase(), stF = S.ui.rs || '';
+  const list = S.data.records.filter(r => D.inRange(r.date, from, to) && (!f.pkg || r.pkg === f.pkg) && (!f.disc || r.discipline === f.disc) && (!f.eng || r.name === f.eng) && (!stF || r.status === stF) && (!q || (r.name + ' ' + r.notes + ' ' + r.id).toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
+  const lim = S.ui.rlim || 80;
+  m.innerHTML = pageTitle(t('tRecords'), t('shown', { n: Math.min(lim, list.length), t: list.length }), `<button class="btn sec sm" type="button" id="rCsv2">⬇ ${t('csv')}</button>`) + rangeBar() + filtersBar(null, true) + `
+  <div class="toolbar card"><div class="field wide"><label for="rQ">${t('search')}</label><input class="input" id="rQ" type="search" value="${esc(S.ui.rq || '')}"></div>
+    <div class="field narrow"><label for="rS">${t('status')}</label><select class="input" id="rS">${optionList([['Pending', t('stPending')], ['Approved', t('stApproved')], ['Rejected', t('stRejected')]], stF, t('all'))}</select></div></div>
+  ${tableHTML([{ k: 'id', label: 'ID', fmt: r => `<span class="code">${esc(r.id)}</span>` }, { k: 'date', label: t('date'), fmt: r => `<span class="ltr num-f">${r.date}</span>` }, { k: 'name', label: t('engineer'), full: true, fmt: r => `<b>${esc(r.name)}</b>` },
+    { k: 'pkg', label: t('pkg') }, { k: 'hours', label: t('hours'), cls: 'n', fmt: r => n1(r.hours) }, { k: 'holiday', label: t('holiday'), fmt: OTC.holBadge }, { k: 'notes', label: t('notes') }, { k: 'status', label: t('status'), fmt: r => OTC.statusBadge(r.status) },
+    { k: 'act', label: '', cls: 'act', fmt: r => `<button class="btn sm sec" type="button" data-del="${esc(r.id)}" aria-label="${t('del')} ${esc(r.id)}">🗑</button>` }], list.slice(0, lim))}
+  ${list.length > lim ? `<div class="row mt" style="justify-content:center"><button class="btn sec" type="button" id="rMore">${t('showMore')}</button></div>` : ''}`;
+  bindRange(() => APP.views.records(m)); bindFilters(() => APP.views.records(m));
+  $('#rQ').addEventListener('input', e => { S.ui.rq = e.target.value; clearTimeout(S.ui.rqT); S.ui.rqT = setTimeout(() => { APP.views.records(m); const i = $('#rQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 350); });
+  $('#rS').addEventListener('change', e => { S.ui.rs = e.target.value; APP.views.records(m); });
+  $('#rMore') && $('#rMore').addEventListener('click', () => { S.ui.rlim = lim + 120; APP.views.records(m); });
+  $$('[data-del]').forEach(b => b.addEventListener('click', () => deleteRecord(b.dataset.del, () => APP.views.records(m))));
+  $('#rCsv2').addEventListener('click', () => downloadCsv([['RECORD ID', 'NAME', 'DISCIPLINE', 'EMPLOYER ID', 'PACKAGE', 'DATE', 'HOURS', 'HOLIDAY', 'HOLIDAY OT', 'NORMAL OT', 'NOTES', 'STATUS', 'APPROVED BY', 'APPROVED AT'], ...list.map(r => [r.id, r.name, r.discipline, r.empId, r.pkg, r.date, r.hours, r.holiday, OTC.isHol(r) ? r.hours : 0, OTC.isHol(r) ? 0 : r.hours, r.notes, r.status, r.apprBy, r.apprAt])], `OT_records_${from}_${to}.csv`));
+};
+
+/* ---------- MASTER DATA (admin) ---------- */
+APP.views.master = function (m) {
+  const d = S.data, up = d.holidays.filter(h => D.key(h.date) >= D.todayStr() && !/friday/i.test(h.name)).sort((a, b) => D.key(a.date).localeCompare(D.key(b.date))).slice(0, 12);
+  m.innerHTML = pageTitle(t('tMaster'), t('settingsNote')) + `
+  <div class="grid g2">
+    <div class="card"><h3>👷 ${t('engineers')} (${d.engineers.length}) <button class="btn sm" type="button" id="addEng">＋ ${t('addEngineer')}</button></h3>
+      ${tableHTML([{ k: 'name', label: t('name'), full: true, fmt: e => `<b>${esc(e.name)}</b>` }, { k: 'discipline', label: t('discipline') }, { k: 'empId', label: t('empId'), cls: 'n' },
+        { k: 'status', label: t('status'), fmt: e => `<button class="btn sm ${String(e.status).toLowerCase() === 'inactive' ? 'sec' : 'green'}" type="button" data-tog="${esc(e.name)}">${String(e.status).toLowerCase() === 'inactive' ? t('inactive') : t('active')}</button>` }], d.engineers, { flat: true })}</div>
+    <div>
+      <div class="card"><h3>🏗 ${t('packages')} (${d.packages.length}) <button class="btn sm" type="button" id="addPkg">＋ ${t('addPackage')}</button></h3>
+        ${tableHTML([{ k: 'code', label: t('code'), fmt: p => `<b>${esc(p.code)}</b>` }, { k: 'name', label: t('pkgName'), full: true }], d.packages, { flat: true })}</div>
+      <div class="card mt"><h3>🗓 ${t('holidays')} — ${t('upcoming')} <button class="btn sm" type="button" id="addHol">＋ ${t('addHoliday')}</button></h3>
+        ${tableHTML([{ k: 'date', label: t('date'), fmt: h => `<span class="ltr num-f">${D.key(h.date)}</span>` }, { k: 'name', label: t('holName'), full: true }], up, { flat: true })}
+        <p class="hint-line">Fridays: ${String(d.settings.fridayHoliday).toLowerCase().startsWith('y') ? '✓ ' + t('holOT') : t('normOT')}</p></div>
+    </div>
+  </div>`;
+  const form = (title, fields, onSave) => {
+    openModal(title, `<div class="form-grid">${fields.map(f => `<div class="field ${f.span ? 'span2' : ''}"><label for="mf_${f.k}" class="req">${f.label}</label>${f.opts ? `<select class="input" id="mf_${f.k}">${optionList(f.opts, '', t('choose'))}</select>` : `<input class="input ${f.type === 'date' ? 'ltr' : ''}" id="mf_${f.k}" type="${f.type || 'text'}" ${f.list ? `list="dl_${f.k}"` : ''}>${f.list ? `<datalist id="dl_${f.k}">${f.list.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : ''}`}</div>`).join('')}</div><div class="err-line" id="mfErr"></div>`,
+      `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="mfSave">${t('save')}</button>`);
+    $('#mfSave').addEventListener('click', async () => {
+      const v = {}; fields.forEach(f => v[f.k] = $('#mf_' + f.k).value.trim());
+      if (fields.some(f => !v[f.k])) { $('#mfErr').textContent = t('required'); return; }
+      const b = $('#mfSave'); b.disabled = true; lockModal(true);
+      try { await onSave(v); lockModal(false); closeModal(); toast(t('saved'), 'ok'); APP.views.master(m); }
+      catch (e) { if (e.handled) return; lockModal(false); b.disabled = false; $('#mfErr').textContent = errMsg(e); }
+    });
+  };
+  $('#addEng').addEventListener('click', () => form(t('addEngineer'), [{ k: 'name', label: t('name'), span: true }, { k: 'discipline', label: t('discipline'), list: uniq(d.engineers.map(e => e.discipline)) }, { k: 'empId', label: t('empId') }],
+    async v => { if (d.engineers.some(e => e.name.toLowerCase() === v.name.toLowerCase())) throw { code: 'server', msg: 'Duplicate name' }; await act({ fn: 'addEngineer', ...v }); d.engineers.push({ ...v, status: 'Active' }); }));
+  $('#addPkg').addEventListener('click', () => form(t('addPackage'), [{ k: 'code', label: t('code') }, { k: 'name', label: t('pkgName') }],
+    async v => { v.code = v.code.toUpperCase(); if (d.packages.some(p => p.code === v.code)) throw { code: 'server', msg: 'Duplicate code' }; await act({ fn: 'addPackage', ...v }); d.packages.push(v); }));
+  $('#addHol').addEventListener('click', () => form(t('addHoliday'), [{ k: 'date', label: t('date'), type: 'date' }, { k: 'name', label: t('holName') }],
+    async v => { if (!D.parse(v.date)) throw { code: 'server', msg: 'Invalid date' }; await act({ fn: 'addHoliday', ...v }); d.holidays.push(v); OTC.hol.set(D.key(v.date), v.name); }));
+  $$('[data-tog]').forEach(b => b.addEventListener('click', async () => {
+    const e = d.engineers.find(x => x.name === b.dataset.tog), ns = String(e.status).toLowerCase() === 'inactive' ? 'Active' : 'Inactive';
+    try { await act({ fn: 'setEngineerStatus', name: e.name, status: ns }); e.status = ns; toast(t('saved'), 'ok'); APP.views.master(m); } catch (er) { if (!er.handled) toast(errMsg(er), 'err'); }
+  }));
+};
+
+boot();
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+</body>
+</html>
