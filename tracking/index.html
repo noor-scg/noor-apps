@@ -350,6 +350,11 @@ table.rtable{width:100%;border-collapse:collapse}
 .sch-tbl tr.crit td{background:#fff3f4}
 .sch-tbl tr.crit td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 @media (max-width:760px){.glabels{flex-basis:120px}.glab{font-size:.74em}}
+/* Issues & Concerns */
+.icseg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.kv{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:5px 0;border-bottom:1px dashed #e3e8ef;font-size:.92em}
+.kv:last-child{border-bottom:0}.kv .k{color:var(--muted);flex:0 0 auto}.kv .v{text-align:end;font-weight:600;min-width:0;overflow-wrap:anywhere}
+textarea.input{min-height:auto;line-height:1.45;resize:vertical;font-family:inherit}
 
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -440,6 +445,9 @@ const CORE_L = {
   demoBar: ['DEMO MODE — fake data, nothing is sent to the server', 'وضع العرض — بيانات وهمية، لا يُرسل شيء للخادم'],
   refresh: ['Refresh', 'تحديث'], logout: ['Log out', 'خروج'], updated: ['Updated', 'آخر تحديث'],
   enterPw: ['Enter the password', 'أدخل كلمة المرور'], wrongPw: ['Wrong password', 'كلمة مرور خاطئة'],
+  yourName: ['Your name', 'اسمك'], pin: ['Your PIN', 'الرقم السري (PIN)'], enterPin: ['Enter your PIN', 'أدخل الرقم السري'], pickYourName: ['Choose your name', 'اختار اسمك'],
+  pinNotSet: ['No PIN is set for you yet — ask the admin', 'لسه مافيش رقم سري ليك — كلّم الأدمن'], namesFail: ['Could not load the names list', 'تعذّر تحميل قائمة الأسماء'],
+  wrongPin: ['Wrong name or PIN', 'الاسم أو الرقم السري غلط'],
   tooMany: ['Too many wrong attempts. Try again in 10 minutes.', 'محاولات خاطئة كثيرة. حاول بعد 10 دقائق.'],
   offline: ['You are offline. Check the connection and retry.', 'لا يوجد اتصال بالإنترنت. تحقق من الاتصال وأعد المحاولة.'],
   network: ['Cannot reach the server. Check the URL / connection.', 'تعذر الوصول إلى الخادم. تحقق من الرابط أو الاتصال.'],
@@ -476,7 +484,7 @@ function t(k, vars) {
 }
 
 /* ---------- Session state (token lives ONLY in memory) ---------- */
-const S = { token: null, role: null, demo: false, data: null, lastUpdated: null, view: null, loading: false, loadError: null, charts: {}, ui: {} };
+const S = { token: null, role: null, user: '', demo: false, data: null, lastUpdated: null, view: null, loading: false, loadError: null, charts: {}, ui: {} };
 
 /* ---------- Dates (all "yyyy-mm-dd" text; null-safe) ---------- */
 const D = {
@@ -616,6 +624,8 @@ function errMsg(e) {
     if (/wrong password/i.test(e.msg)) return t('wrongPw');
     if (/too many/i.test(e.msg)) return t('tooMany');
     if (/not allowed/i.test(e.msg)) return t('notAllowed');
+    if (/PIN not set/i.test(e.msg)) return t('pinNotSet');
+    if (/choose your name/i.test(e.msg)) return t('pickYourName');
     return (APP.serverMsg && APP.serverMsg(e.msg)) || (t('serverErr') + ': ' + e.msg);
   }
   return t({ offline: 'offline', network: 'network', timeout: 'timeout', badresp: 'badresp', nourl: 'nourl', expired: 'expired' }[e.code] || 'serverErr');
@@ -723,7 +733,8 @@ function buildLogin() {
       <fieldset style="border:0;padding:0;margin:0"><legend class="lbl" style="margin-bottom:6px">${t('role')}</legend>
         <div class="seg" style="grid-template-columns:repeat(${roles.length},1fr)">${roles.map((r, i) => `<input type="radio" name="role" id="r-${r.id}" value="${r.id}" ${i === 0 ? 'checked' : ''}><label for="r-${r.id}"><span class="ico" aria-hidden="true">${r.icon}</span>${t(r.key)}</label>`).join('')}</div>
       </fieldset>
-      <div class="field"><label for="pw">${t('password')}</label><div class="pw-wrap"><input class="input" id="pw" type="password" autocomplete="current-password" required>
+      <div class="field hidden" id="userWrap"><label for="loginUser">${t('yourName')}</label><select class="input" id="loginUser"><option value="">${t('pickYourName')}</option></select></div>
+      <div class="field"><label for="pw" id="pwLabel">${t('password')}</label><div class="pw-wrap"><input class="input" id="pw" type="password" autocomplete="current-password" required>
         <button type="button" class="pw-toggle" id="pwToggle" aria-pressed="false" aria-label="${LANG === 'ar' ? 'إظهار كلمة المرور' : 'Show password'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <div class="login-msg" id="loginMsg" role="alert" aria-live="assertive"></div>
       <button class="btn block" type="submit" id="loginBtn">${t('login')}</button>
@@ -737,29 +748,49 @@ function buildLogin() {
   $$('img.app-icon', $('#login')).forEach(i => i.src = ICON_URI());
   $$('[data-action="lang"]').forEach(b => b.textContent = LANG === 'ar' ? 'EN' : 'عربي');
   $('#loginForm').addEventListener('submit', doLogin);
-  $('#demoBtn').addEventListener('click', () => { const role = ($('input[name="role"]:checked') || {}).value; startSession(null, role, true); });
+  $('#demoBtn').addEventListener('click', () => { const role = ($('input[name="role"]:checked') || {}).value; startSession(null, role, true, isPersonal(role) ? ($('#loginUser').value || '') : ''); });
+  $$('input[name="role"]').forEach(r => r.addEventListener('change', syncLoginRole));
+  $('#loginUser').addEventListener('change', () => { const v = $('#loginUser').value; v ? store.set('last_user', v) : store.del('last_user'); });
+  syncLoginRole();
   $('#pwToggle').addEventListener('click', () => { const i = $('#pw'), s = i.type === 'password'; i.type = s ? 'text' : 'password'; $('#pwToggle').setAttribute('aria-pressed', String(s)); i.focus(); });
   $('#settingsBtn').addEventListener('click', () => { const open = $('#settingsBox').classList.toggle('hidden') === false; $('#settingsBtn').setAttribute('aria-expanded', String(open)); if (open) $('#apiUrlInput').focus(); });
   $('#saveUrlBtn').addEventListener('click', () => { const v = $('#apiUrlInput').value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(v)) { toast(t('urlBad'), 'err'); return; } store.set('api_url', v); toast(t('urlSaved'), 'ok'); buildLogin(); });
   $('#clearUrlBtn').addEventListener('click', () => { store.del('api_url'); buildLogin(); });
 }
+/* personal roles (e.g. engineers): own name + own PIN instead of a shared password */
+function isPersonal(role) { return !!(APP.personalRoles && APP.personalRoles.indexOf(role) > -1); }
+function syncLoginRole() {
+  const role = ($('input[name="role"]:checked') || {}).value, pers = isPersonal(role), pw = $('#pw');
+  $('#userWrap').classList.toggle('hidden', !pers);
+  $('#pwLabel').textContent = pers ? t('pin') : t('password');
+  pw.setAttribute('inputmode', pers ? 'numeric' : 'text'); pw.setAttribute('maxlength', pers ? '8' : '200');
+  if (pers) loadLoginNames();
+}
+async function loadLoginNames() {
+  const sel = $('#loginUser'); if (!sel || !apiUrl()) return;
+  const fill = names => { const last = store.get('last_user') || ''; sel.innerHTML = `<option value="">${esc(t('pickYourName'))}</option>` + names.map(n => `<option value="${esc(n)}" ${n === last ? 'selected' : ''}>${esc(n)}</option>`).join(''); };
+  if (S.loginNames) fill(S.loginNames);            // show the last list at once, then refresh it
+  try { const r = await api({ fn: 'loginNames' }); const keep = sel.value; S.loginNames = r.names || []; fill(S.loginNames); if (keep && S.loginNames.includes(keep)) sel.value = keep; }
+  catch (e) { $('#loginMsg').textContent = t('namesFail') + ' — ' + errMsg(e); }
+}
 function loginError(msg) { $('#loginMsg').textContent = msg; const c = $('#loginCard'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
 async function doLogin(e) {
   e.preventDefault();
-  const role = ($('input[name="role"]:checked') || {}).value, pw = $('#pw').value;
+  const role = ($('input[name="role"]:checked') || {}).value, pw = $('#pw').value, pers = isPersonal(role), user = pers ? $('#loginUser').value : '';
   $('#loginMsg').textContent = '';
-  if (!pw) return loginError(t('enterPw'));
+  if (pers && !user) return loginError(t('pickYourName'));
+  if (!pw) return loginError(pers ? t('enterPin') : t('enterPw'));
   if (!apiUrl()) { $('#settingsBox').classList.remove('hidden'); return loginError(t('nourl')); }
   const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = '…'; S.demo = false;
   try {
-    const r = await api({ fn: 'login', role, password: pw });
+    const r = await api(Object.assign({ fn: 'login', role, password: pw }, pers ? { user } : {}));
     if (!r || !r.token) throw { code: 'badresp' };
-    $('#pw').value = ''; startSession(r.token, r.role || role, false);
-  } catch (err) { loginError(errMsg(err)); }
+    $('#pw').value = ''; startSession(r.token, r.role || role, false, r.user || '');
+  } catch (err) { loginError(pers && err && err.code === 'server' && /wrong password/i.test(err.msg) ? t('wrongPin') : errMsg(err)); }
   finally { btn.disabled = false; btn.textContent = t('login'); }
 }
-function startSession(token, role, demo) {
-  Object.assign(S, { token, role, demo, data: null, lastUpdated: null, ui: {} });
+function startSession(token, role, demo, user) {
+  Object.assign(S, { token, role, demo, user: user || '', data: null, lastUpdated: null, ui: {} });
   setPreset('month');
   APP.initUi && APP.initUi();
   $('#ribbon').classList.toggle('hidden', !demo); $('#demoBar').classList.toggle('hidden', !demo);
@@ -768,7 +799,7 @@ function startSession(token, role, demo) {
   renderShell(); touch(); loadData();
 }
 function logout(msg) {
-  Object.assign(S, { token: null, role: null, demo: false, data: null });
+  Object.assign(S, { token: null, role: null, user: '', demo: false, data: null });
   destroyCharts(); closeModal(true);
   $('#main').innerHTML = ''; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#ribbon').classList.add('hidden');
   buildLogin(); if (msg) loginError(msg);
@@ -1473,6 +1504,16 @@ APP.views.ncr = function (m) {
   const age = n => D.diffStr(n.issued, td), clos = closed.map(n => D.diffStr(n.issued, n.closed)).filter(x => isNum(x) && x >= 0);
   const overdue = open.filter(n => age(n) > st.ncrDays);
   const catName = c => (S.data.cats.find(x => x.code === c) || {}).nature || c || '—';
+  const subtabs = `<div class="row no-print" style="margin-bottom:12px">${pkgChips(S.ui.pkg)}</div><div class="subtabs no-print" role="tablist"><button type="button" role="tab" data-nt="dash" aria-selected="${tab === 'dash'}">📊 ${t('ncrDash')}</button><button type="button" role="tab" data-nt="list" aria-selected="${tab === 'list'}">📑 ${t('ncrList')}</button><button type="button" role="tab" data-nt="issues" aria-selected="${tab === 'issues'}">🧭 ${t('tIssues')}</button></div>`;
+  const bindTop = () => { bindPkgChips(() => APP.views.ncr(m)); $$('[data-nt]').forEach(b => b.addEventListener('click', () => { S.ui.ncrTab = b.dataset.nt; APP.views.ncr(m); })); };
+  if (tab === 'issues') {
+    const head = pageTitle(t('tIssues'), `${open.length} ${t('open')} · ${all.length} NCR`, `<button class="btn navy sm" type="button" data-action="print">🖨 ${t('print')}</button>`) + subtabs;
+    destroyCharts();
+    APP.views.issues(m, head).then(bindTop, bindTop);
+    return;
+  }
+  if (S.data.issues) ICV.compute();
+  const icOf = n => S.icBy && S.icBy[ICV.key(n)];
   let body = '';
   if (tab === 'dash') {
     const buckets = [[0, 15], [16, 30], [31, 60], [61, 1e9]].map(([a, b]) => open.filter(n => { const g = age(n); return isNum(g) && g >= a && g <= b; }).length);
@@ -1501,11 +1542,11 @@ APP.views.ncr = function (m) {
       { k: 'subject', label: t('subject'), full: true, fmt: n => `<b>${esc(n.subject)}</b><div class="muted" style="font-size:.8em">${esc(n.written || bldShort(n.building) || '')} · ${esc(catName(n.cat))}</div>` },
       { k: 'status', label: t('status'), fmt: n => n.status === 'OPEN' ? `<span class="badge b-red">${t('open')} · ${age(n)}d</span>` : n.status === 'CLOSED' ? `<span class="badge b-green">${t('closed')}</span>` : `<span class="badge b-grey">${t('cancel')}</span>` },
       { k: 'closed', label: t('closedOn'), fmt: n => dt(n.closed) }, { k: 'hold', label: t('hold'), cls: 'n', fmt: n => n.hold ? n0(n.hold) : '' },
+      ...(S.data.issues ? [{ k: 'ic', label: t('icPriority'), fmt: n => { const x = icOf(n); return x ? `<button class="btn sm sec" type="button" data-ic="${esc(x.id)}">${ICV.priBadge(x)}</button>` : (S.role === 'admin' ? `<button class="btn sm sec" type="button" data-icadd="${esc(ICV.key(n))}">＋ ${t('icAdd')}</button>` : `<span class="muted">${t('icNoAnalysis')}</span>`); } }] : []),
       ...(S.role === 'admin' ? [{ k: 'x', label: '', cls: 'act', fmt: n => (n.status === 'OPEN' ? `<button class="btn sm green" type="button" data-close-ncr="${esc(n.id)}">🔒 ${t('closeNcr')}</button>` : '') + `<button class="btn sm sec" type="button" data-delncr="${esc(n.id)}" aria-label="${t('del')}">🗑</button>` }] : [])], list.slice(0, 200));
   }
-  m.innerHTML = pageTitle(t('tNcr'), `${open.length} ${t('open')} · ${all.length} NCR`, `<button class="btn navy sm" type="button" data-action="print">🖨 ${t('print')}</button>`) +
-    `<div class="row no-print" style="margin-bottom:12px">${pkgChips(S.ui.pkg)}</div><div class="subtabs no-print" role="tablist"><button type="button" role="tab" data-nt="dash" aria-selected="${tab === 'dash'}">📊 ${t('ncrDash')}</button><button type="button" role="tab" data-nt="list" aria-selected="${tab === 'list'}">📑 ${t('ncrList')}</button></div>` + body;
-  bindPkgChips(() => APP.views.ncr(m)); $$('[data-nt]').forEach(b => b.addEventListener('click', () => { S.ui.ncrTab = b.dataset.nt; APP.views.ncr(m); }));
+  m.innerHTML = pageTitle(t('tNcr'), `${open.length} ${t('open')} · ${all.length} NCR`, `<button class="btn navy sm" type="button" data-action="print">🖨 ${t('print')}</button>`) + subtabs + body;
+  bindTop();
   if (tab === 'dash') {
     const mi = countBy(all.filter(n => n.issued), n => n.issued.slice(0, 7)), mc = countBy(closed.filter(n => n.closed), n => n.closed.slice(0, 7)), ks = uniq(Object.keys(mi).concat(Object.keys(mc))).slice(-18);
     mkChart('nTr', { type: 'bar', data: { labels: ks.map(D.monthLabel), datasets: [{ label: t('issued'), data: ks.map(k => mi[k] || 0), backgroundColor: '#d33f49', borderRadius: 6 }, { label: t('closed'), data: ks.map(k => mc[k] || 0), backgroundColor: '#169a55', borderRadius: 6 }] }, options: { scales: { x: {}, y: { beginAtZero: true } } } });
@@ -1514,13 +1555,15 @@ APP.views.ncr = function (m) {
     $('#nfS').addEventListener('change', e => { f.status = e.target.value; APP.views.ncr(m); }); $('#nfT').addEventListener('change', e => { f.trade = e.target.value; APP.views.ncr(m); });
     $('#nfQ').addEventListener('input', e => { f.q = e.target.value; clearTimeout(S.ui.nqt); S.ui.nqt = setTimeout(() => { APP.views.ncr(m); const i = $('#nfQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 350); });
     $('#nNew') && $('#nNew').addEventListener('click', () => newNcrForm(() => APP.views.ncr(m)));
+    $$('[data-ic]', m).forEach(b => b.addEventListener('click', () => ICV.detail(b.dataset.ic, () => APP.views.ncr(m))));
+    $$('[data-icadd]', m).forEach(b => b.addEventListener('click', () => ICV.form(b.dataset.icadd, () => APP.views.ncr(m))));
     $$('[data-close-ncr]').forEach(b => b.addEventListener('click', async () => {
       const n = S.data.ncr.find(x => x.id === b.dataset.closeNcr); if (!await confirmBox(t('closeQ', { n: n.pkg + '-' + n.ncrNo }), t('closeNcr'))) return;
-      try { await act({ fn: 'closeNcr', id: n.id, date: D.todayStr() }); n.status = 'CLOSED'; n.closed = D.todayStr(); TC.build(); toast(t('saved'), 'ok'); APP.views.ncr(m); } catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
+      try { await act({ fn: 'closeNcr', id: n.id, date: D.todayStr() }); n.status = 'CLOSED'; n.closed = D.todayStr(); (S.data.issues || []).forEach(x => { if (x.ncrKey === ICV.key(n) && x.status !== 'Closed') { x.status = 'Closed'; x.closed = D.todayStr(); } }); TC.build(); toast(t('saved'), 'ok'); APP.views.ncr(m); } catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
     }));
     $$('[data-delncr]').forEach(b => b.addEventListener('click', async () => {
       if (!await confirmBox(t('delQ'), t('del'), true)) return;
-      try { await act({ fn: 'deleteRow', table: 'NCR', id: b.dataset.delncr }); S.data.ncr = S.data.ncr.filter(n => n.id !== b.dataset.delncr); TC.build(); toast(t('deleted'), 'ok'); APP.views.ncr(m); } catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
+      try { await act({ fn: 'deleteRow', table: 'NCR', id: b.dataset.delncr }); const gone = S.data.ncr.find(n => n.id === b.dataset.delncr); S.data.ncr = S.data.ncr.filter(n => n.id !== b.dataset.delncr); if (gone && S.data.issues) S.data.issues = S.data.issues.filter(x => x.ncrKey !== ICV.key(gone)); TC.build(); toast(t('deleted'), 'ok'); APP.views.ncr(m); } catch (e) { if (!e.handled) toast(errMsg(e), 'err'); }
     }));
   }
 };
@@ -1535,15 +1578,26 @@ function newNcrForm(after) {
     <div class="field span2"><label for="xSub" class="req">${t('subject')}</label><input class="input" id="xSub" maxlength="250"></div>
     <div class="field"><label for="xCat" class="req">${t('cat')}</label><select class="input" id="xCat">${optionList(S.data.cats.map(c => [c.code, c.code + ' — ' + c.nature]), '', t('choose'))}</select></div>
     <div class="field"><label for="xHold">${t('hold')}</label><input class="input ltr" id="xHold" type="number" min="0"></div>
-    <p class="hint-line span2">⛔ ${t('sHold')}: ${t('linkedBld')} + ${t('stage')}</p><div class="err-line span2" id="xErr"></div></div>`,
+    <p class="hint-line span2">⛔ ${t('sHold')}: ${t('linkedBld')} + ${t('stage')}</p>
+    <h4 class="span2" style="margin:8px 0 0">🧭 ${t('icOptional')}</h4>
+    ${(() => { const C = ICV.cfg(); return `<div class="field"><label for="xImp">${t('icImpact')}</label><select class="input" id="xImp">${optionList(Object.keys(C.imp), '', '—')}</select></div>
+    <div class="field"><label for="xUrg">${t('icUrgency')}</label><select class="input" id="xUrg">${optionList(Object.keys(C.urg), '', '—')}</select></div>
+    <div class="field"><label for="xIc">${t('icImpCat')}</label><select class="input" id="xIc">${optionList(C.impCat, '', '—')}</select></div>
+    <div class="field"><label for="xFam">${t('icFamily')}</label><select class="input" id="xFam">${optionList(Object.keys(C.fam), '', '—')}</select></div>
+    <div class="field span2"><label for="xDesc">${t('icDesc')}</label><textarea class="input" id="xDesc" rows="2" maxlength="3000"></textarea></div>`; })()}
+    <div class="err-line span2" id="xErr"></div></div>`,
     `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="xSave">💾 ${t('save')}</button>`);
   $('#xSave').addEventListener('click', async () => {
     const r = { pkg: $('#xPkg').value, trade: $('#xTrade').value, building: $('#xBld').value, stage: $('#xStage').value, issued: $('#xIss').value, subject: $('#xSub').value.trim(), cat: $('#xCat').value, hold: +$('#xHold').value || 0, status: 'OPEN' };
     if (!r.pkg || !r.trade || !r.issued || !r.subject || !r.cat) { $('#xErr').textContent = t('required'); return; }
+    const iss = { impact: $('#xImp').value, urgency: $('#xUrg').value, impCat: $('#xIc').value, family: $('#xFam').value, desc: $('#xDesc').value.trim(), status: 'In Progress', backCharge: 'Yes' };
+    const withIssue = !!(iss.impact || iss.urgency || iss.impCat || iss.family || iss.desc);
     const b = $('#xSave'); b.disabled = true; lockModal(true);
     try {
-      const res = await act(Object.assign({ fn: 'addNcr' }, r), () => ({ ok: true, record: Object.assign({ id: 'NC-D' + Date.now(), ncrNo: 1 + Math.max(0, ...S.data.ncr.filter(n => n.pkg === r.pkg).map(n => +n.ncrNo || 0)) }, r) }));
-      S.data.ncr.push(Object.assign(r, res.record || {})); TC.build(); lockModal(false); closeModal(); toast(t('ncrSaved'), 'ok'); after && after();
+      const res = await act(Object.assign({ fn: 'addNcr' }, r, withIssue ? { issue: iss } : {}), () => { const rec = Object.assign({ id: 'NC-D' + Date.now(), ncrNo: 1 + Math.max(0, ...S.data.ncr.filter(n => n.pkg === r.pkg).map(n => +n.ncrNo || 0)) }, r); return { ok: true, record: rec, issue: withIssue ? Object.assign({ id: 'IC-D' + Date.now(), ncrKey: ICV.key(rec) }, iss) : null }; });
+      S.data.ncr.push(Object.assign(r, res.record || {}));
+      if (res.issue && S.data.issues) S.data.issues.push(res.issue);
+      if (res.issueError) toast(res.issueError, 'err', 6000); TC.build(); lockModal(false); closeModal(); toast(t('ncrSaved'), 'ok'); after && after();
     } catch (e) { if (e.handled) return; lockModal(false); b.disabled = false; $('#xErr').textContent = errMsg(e); }
   });
 }
@@ -1876,6 +1930,307 @@ function drawAON(V) {
       <text x="${x + w3 / 2}" y="${y + NH - 8}" class="an-n">LS ${t.ls}</text><text x="${x + w3 * 1.5}" y="${y + NH - 8}" class="an-n" fill="${t.crit ? '#d33f49' : '#13213a'}">TF ${t.tf}</text><text x="${x + w3 * 2.5}" y="${y + NH - 8}" class="an-n">LF ${t.lf}</text></g>`; });
   box.innerHTML = g + '</svg>';
 }
+/* ==== ISSUES & CONCERNS engine — same rules as RACKUNG Pro v8 "Issues and Concerns" ==== */
+const IC = {
+  /** rows of the IssueCfg table -> lookup maps */
+  cfg(rows) {
+    const c = { urg: {}, imp: {}, pri: [], sla: {}, status: [], impCat: [], trade: [], cat: {}, fam: {}, mult: {}, pkgDelay: {}, p: { RESP_DAYS: 7, CAPA_DAYS: 14, DEFAULT_DELAY_COST: 100000 } };
+    (rows || []).forEach(r => {
+      const k = String(r.key == null ? '' : r.key).trim(), v = r.value, n = Number(v); if (!k) return;
+      switch (String(r.type).trim().toUpperCase()) {
+        case 'URGENCY': c.urg[k] = n; break; case 'IMPACT': c.imp[k] = n; break;
+        case 'PRIORITY': c.pri.push({ name: k, min: n }); break; case 'SLA': c.sla[k] = n; break;
+        case 'STATUS': c.status.push(k); break; case 'IMPACT_CAT': c.impCat.push(k); break; case 'TRADE': c.trade.push(k); break;
+        case 'CAT_CODE': c.cat[k] = String(v || ''); break; case 'REWORK_FAMILY': c.fam[k] = n; break;
+        case 'IMPACT_MULT': c.mult[k] = n; break; case 'PKG_DELAY_COST': if (v !== '' && v != null && !isNaN(n)) c.pkgDelay[k] = n; break;
+        case 'PARAM': if (v !== '' && !isNaN(n)) c.p[k] = n; break;
+      }
+    });
+    c.pri.sort((a, b) => a.min - b.min);
+    if (!c.status.length) c.status = ['Not Started', 'In Progress', 'Closed', 'Cancelled'];
+    return c;
+  },
+  num: v => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v),
+  day(s) { if (!s) return null; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s)); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 : null; },
+  addDays(s, n) { const d = IC.day(s); if (d == null) return ''; return new Date((d + n) * 864e5).toISOString().slice(0, 10); },
+  /** one issue + its NCR -> computed fields (asOf = 'yyyy-mm-dd') */
+  calc(is, ncr, c, asOf) {
+    const o = {}, st = is.status || '', canc = st === 'Cancelled', closed = st === 'Closed';
+    const imp = c.imp[is.impact], urg = c.urg[is.urgency];
+    o.score = (imp != null && urg != null && is.impact && is.urgency) ? Math.round(imp * urg) : null;
+    o.priority = ''; if (o.score != null) c.pri.forEach(p => { if (o.score >= p.min) o.priority = p.name; });
+    o.sla = o.priority ? (c.sla[o.priority] ?? null) : null;
+    const raised = (ncr && ncr.issued) || is.raised || '', closedOn = is.closed || (ncr && ncr.closed) || '';
+    o.raised = raised; o.closedOn = closedOn;
+    const r0 = IC.day(raised), a0 = IC.day(asOf), c0 = IC.day(closedOn);
+    o.days = r0 == null ? null : closed ? (c0 != null ? c0 - r0 : null) : canc ? null : a0 - r0;
+    o.open = !canc && !closed; o.effective = !canc;
+    o.slaBreach = o.open && o.sla != null && o.days != null && o.days > o.sla;
+    o.nature = (ncr && ncr.cat) ? (c.cat[ncr.cat] || 'Unknown code') : '';
+    const mult = c.mult[is.impact] ?? 1;
+    o.est = (canc || !is.family || c.fam[is.family] == null) ? null : c.fam[is.family] * mult;
+    const dd = IC.num(is.delayDays), pk = ncr ? ncr.pkg : '';
+    o.delayCost = (canc || !dd) ? null : dd * (c.pkgDelay[pk] ?? c.p.DEFAULT_DELAY_COST);
+    o.total = canc ? null : ((IC.num(is.actCost) != null ? IC.num(is.actCost) : (o.est || 0)) + (o.delayCost || 0));
+    o.back = o.total == null ? null : (is.backCharge === 'No' ? 0 : o.total);
+    o.respDue = is.notified ? IC.addDays(is.notified, c.p.RESP_DAYS) : '';
+    o.capaDue = is.notified ? IC.addDays(is.notified, c.p.CAPA_DAYS) : '';
+    o.respDays = (is.respDate && is.notified) ? IC.day(is.respDate) - IC.day(is.notified) : null;
+    o.stage = canc ? 'Cancelled' : closed ? 'Closed' : !is.notified ? 'Not tracked' : is.reinspDate ? 'Re-inspected' : is.capaDate ? 'CAPA submitted'
+      : is.respDate ? (a0 > IC.day(o.capaDue) ? 'CAPA overdue' : 'Responded') : (a0 > IC.day(o.respDue) ? 'Response overdue' : 'Awaiting response');
+    return o;
+  },
+  /** compute all + ranking (rank = 1 + count of higher scores) */
+  all(issues, ncrByKey, c, asOf) {
+    const out = issues.map(is => Object.assign({}, is, { ncr: ncrByKey[is.ncrKey] || null }, IC.calc(is, ncrByKey[is.ncrKey], c, asOf)));
+    const scores = out.map(x => x.score).filter(x => x != null);
+    out.forEach(x => { x.rank = x.score == null ? null : 1 + scores.filter(s => s > x.score).length; });
+    return out;
+  }
+};
+/* default settings = RACKUNG v8 Guide & Settings + Cost of Quality (used when the IssueCfg tab is empty) */
+IC.DEFAULT = [{"type": "URGENCY", "key": "Very High", "value": 1}, {"type": "IMPACT", "key": "Critical", "value": 100}, {"type": "URGENCY", "key": "High", "value": 0.8}, {"type": "IMPACT", "key": "Major", "value": 80}, {"type": "URGENCY", "key": "Medium", "value": 0.5}, {"type": "IMPACT", "key": "Moderate", "value": 50}, {"type": "URGENCY", "key": "Low", "value": 0.3}, {"type": "IMPACT", "key": "Minor", "value": 30}, {"type": "URGENCY", "key": "Very Low", "value": 0.1}, {"type": "IMPACT", "key": "Insignificant", "value": 10}, {"type": "PRIORITY", "key": "Low", "value": 0}, {"type": "STATUS", "key": "Not Started", "value": ""}, {"type": "SLA", "key": "Very High", "value": 14}, {"type": "PRIORITY", "key": "Medium", "value": 30}, {"type": "STATUS", "key": "In Progress", "value": ""}, {"type": "SLA", "key": "High", "value": 30}, {"type": "PRIORITY", "key": "High", "value": 50}, {"type": "STATUS", "key": "Closed", "value": ""}, {"type": "SLA", "key": "Medium", "value": 60}, {"type": "PRIORITY", "key": "Very High", "value": 70}, {"type": "STATUS", "key": "Cancelled", "value": ""}, {"type": "SLA", "key": "Low", "value": 90}, {"type": "IMPACT_CAT", "key": "Schedule", "value": ""}, {"type": "TRADE", "key": "STR", "value": ""}, {"type": "CAT_CODE", "key": "A", "value": "Materials & Testing"}, {"type": "IMPACT_CAT", "key": "Cost", "value": ""}, {"type": "TRADE", "key": "ARC", "value": ""}, {"type": "CAT_CODE", "key": "B", "value": "Unauthorized Structural Alteration"}, {"type": "IMPACT_CAT", "key": "Quality", "value": ""}, {"type": "TRADE", "key": "MECH", "value": ""}, {"type": "CAT_CODE", "key": "C", "value": "Work Without Approval / Inspection / Testing"}, {"type": "IMPACT_CAT", "key": "Safety", "value": ""}, {"type": "TRADE", "key": "ELE", "value": ""}, {"type": "CAT_CODE", "key": "D", "value": "Damage to Completed Work"}, {"type": "IMPACT_CAT", "key": "Stakeholder", "value": ""}, {"type": "TRADE", "key": "INFRA", "value": ""}, {"type": "CAT_CODE", "key": "E", "value": "Workmanship Defects & Technical Non-conformance"}, {"type": "IMPACT_CAT", "key": "Environmental", "value": ""}, {"type": "TRADE", "key": "LAND-SOIL", "value": ""}, {"type": "CAT_CODE", "key": "F", "value": "Deviation from Drawings / Procedures / Coordination"}, {"type": "IMPACT_CAT", "key": "Other", "value": ""}, {"type": "TRADE", "key": "N/A", "value": ""}, {"type": "REWORK_FAMILY", "key": "Concrete strength (cubes / cores)", "value": 43900}, {"type": "REWORK_FAMILY", "key": "Curing / specimen conditioning", "value": 11400}, {"type": "REWORK_FAMILY", "key": "Material certification", "value": 22200}, {"type": "REWORK_FAMILY", "key": "Structural alteration / breakout", "value": 73800}, {"type": "REWORK_FAMILY", "key": "Concrete surface defects & repair", "value": 30300}, {"type": "REWORK_FAMILY", "key": "Casting without inspection / release", "value": 30100}, {"type": "REWORK_FAMILY", "key": "Waterproofing damage / defects", "value": 50000}, {"type": "REWORK_FAMILY", "key": "Earthworks / backfilling", "value": 49100}, {"type": "REWORK_FAMILY", "key": "Roads, asphalt & curbs", "value": 82300}, {"type": "REWORK_FAMILY", "key": "Underground piping networks", "value": 66000}, {"type": "REWORK_FAMILY", "key": "Electrical / smart / telecom", "value": 55700}, {"type": "REWORK_FAMILY", "key": "HVAC / mechanical", "value": 30000}, {"type": "REWORK_FAMILY", "key": "Stone / tile / cladding finishes", "value": 48800}, {"type": "REWORK_FAMILY", "key": "Plastering", "value": 15500}, {"type": "REWORK_FAMILY", "key": "Blockwork / masonry", "value": 17800}, {"type": "REWORK_FAMILY", "key": "Ceilings", "value": 22300}, {"type": "REWORK_FAMILY", "key": "Steel / welding / coating", "value": 31100}, {"type": "REWORK_FAMILY", "key": "Facade / glazing / doors / fences", "value": 40100}, {"type": "REWORK_FAMILY", "key": "Landscape", "value": 19800}, {"type": "REWORK_FAMILY", "key": "Coordination / shop-drawing deviation", "value": 20800}, {"type": "REWORK_FAMILY", "key": "General non-conformance", "value": 14500}, {"type": "IMPACT_MULT", "key": "Critical", "value": 4}, {"type": "IMPACT_MULT", "key": "Major", "value": 2}, {"type": "IMPACT_MULT", "key": "Moderate", "value": 1}, {"type": "IMPACT_MULT", "key": "Minor", "value": 0.5}, {"type": "IMPACT_MULT", "key": "Insignificant", "value": 0.25}, {"type": "PKG_DELAY_COST", "key": "CP007", "value": 100000}, {"type": "PKG_DELAY_COST", "key": "CP029", "value": 100000}, {"type": "PKG_DELAY_COST", "key": "CP039", "value": 100000}, {"type": "PARAM", "key": "RESP_DAYS", "value": 7}, {"type": "PARAM", "key": "CAPA_DAYS", "value": 14}, {"type": "PARAM", "key": "DEFAULT_DELAY_COST", "value": 100000}];
+/* =====================================================================
+   ISSUES & CONCERNS (RACKUNG Pro v8) — analysis layer of every NCR
+   Stored: Issues + IssueCfg tabs. Calculated here (IC engine): score, priority,
+   ranking, SLA, days open, CoNC, back-charge, lifecycle stage.
+   ===================================================================== */
+Object.assign(APP.L, {
+  tIssues: ['Issues & Concerns', 'المشاكل والملاحظات'], icOverview: ['Overview', 'نظرة عامة'], icRegister: ['Register', 'السجل'], icCost: ['Cost of non-conformance', 'تكلفة عدم المطابقة'],
+  icLoading: ['Loading the issues register…', 'جاري تحميل سجل المشاكل…'], icNone: ['No Issues & Concerns data yet', 'لسه مافيش بيانات Issues & Concerns'],
+  icNoneHint: ['Import the Issues sheet into the Google Sheet, or add an analysis to an NCR.', 'استورد شيت Issues في Google Sheet، أو ضيف تحليل لأي NCR.'],
+  icLogged: ['Issues logged', 'المسجلة'], icOpen: ['Open', 'مفتوحة'], icResolution: ['Resolution rate', 'نسبة الحل'], icSla: ['Past target (SLA)', 'تعدّت المدة المستهدفة'],
+  icMedAge: ['Median age (open)', 'وسيط عمر المفتوحة'], icHighOpen: ['High & Very High open', 'عالية وعالية جداً مفتوحة'], icConc: ['Est. CoNC', 'تكلفة عدم المطابقة التقديرية'],
+  icBack: ['Back-charge', 'الخصم على المقاول'], icByCat: ['By non-conformance code', 'حسب كود عدم المطابقة'], icByPri: ['Open by priority', 'المفتوحة حسب الأولوية'],
+  icTrend: ['Raised vs closed per month', 'المُسجّل والمُغلق شهرياً'], icByImpCat: ['By impact category', 'حسب فئة التأثير'], icByStage: ['Lifecycle stage (open)', 'مرحلة المتابعة (المفتوحة)'],
+  icTop: ['Top open items by risk score', 'أعلى البنود المفتوحة خطورةً'], icRaised: ['Raised', 'مُسجّلة'], icClosedM: ['Closed', 'مُغلقة'],
+  icId: ['ID', 'الرقم'], icIssue: ['Issue / Concern', 'المشكلة'], icPriority: ['Priority', 'الأولوية'], icScore: ['Score', 'الدرجة'], icRank: ['Rank', 'الترتيب'],
+  icStatus: ['Status', 'الحالة'], icStage: ['Lifecycle', 'مرحلة المتابعة'], icDays: ['Days', 'الأيام'], icTotal: ['Total CoNC', 'إجمالي التكلفة'],
+  icImpCat: ['Impact category', 'فئة التأثير'], icImpact: ['Impact', 'التأثير'], icUrgency: ['Urgency', 'الاستعجال'], icCat: ['Code', 'الكود'], icNature: ['Nature', 'الطبيعة'],
+  icDesc: ['Description', 'الوصف'], icRca: ['Root cause analysis', 'تحليل السبب الجذري'], icResp: ['Responsible parties', 'المسؤولون'], icSol: ['Proposed solution', 'الحل المقترح'],
+  icRisks: ['Risks associated', 'المخاطر المرتبطة'], icFamily: ['Rework family', 'نوع إعادة العمل'], icEst: ['Estimated CoNC', 'التكلفة التقديرية'], icAct: ['Actual CoNC', 'التكلفة الفعلية'],
+  icDelayDays: ['Delay days (critical path)', 'أيام التأخير (المسار الحرج)'], icDelayCost: ['Delay cost', 'تكلفة التأخير'], icBackQ: ['Back-charge?', 'خصم على المقاول؟'],
+  icNotified: ['Contractor notified', 'إخطار المقاول'], icRespDue: ['Response due', 'موعد الرد'], icRespDate: ['Contractor response', 'رد المقاول'], icRespDays: ['Response days', 'أيام الرد'],
+  icCapaDue: ['CAPA due', 'موعد CAPA'], icCapa: ['CAPA / RCA submitted', 'تقديم CAPA / RCA'], icReinsp: ['Re-inspection', 'إعادة الفحص'], icCorr: ['Correspondence ref.', 'مرجع المراسلات'],
+  icRemarks: ['Remarks', 'ملاحظات'], icClosedOn: ['Date closed', 'تاريخ الإغلاق'], icSecId: ['Identification', 'التعريف'], icSecAss: ['Assessment', 'التقييم'], icSecAna: ['Analysis', 'التحليل'],
+  icSecAct: ['Action', 'الإجراء'], icSecCost: ['Cost of non-conformance (EGP)', 'تكلفة عدم المطابقة (جنيه)'], icSecLife: ['NCR lifecycle & contractor response', 'متابعة NCR ورد المقاول'],
+  icEdit: ['Edit analysis', 'تعديل التحليل'], icAdd: ['Add analysis', 'إضافة تحليل'], icSaved: ['Issue saved ✓', 'اتحفظت المشكلة ✓'], icNoAnalysis: ['No analysis yet', 'لسه مافيش تحليل'],
+  icPreview: ['Score {s} → {p}', 'الدرجة {s} ← {p}'], icSlaTarget: ['Target {d} d', 'المستهدف {d} يوم'], icOver: ['over target', 'متعدّي المستهدف'],
+  icOptional: ['Issues & Concerns analysis (optional)', 'تحليل Issues & Concerns (اختياري)'], icByPkg: ['By package', 'حسب الباكج'], icByFam: ['Top rework families by cost', 'أعلى أنواع إعادة العمل تكلفةً'],
+  icCostNote: ['Estimate = standard rework cost of the family × impact multiplier (IssueCfg, from RACKUNG Cost of Quality). An actual cost, when entered, replaces it.', 'التقدير = تكلفة إعادة العمل القياسية للنوع × معامل التأثير (من IssueCfg، منقولة من Cost of Quality في RACKUNG). لو اتكتبت تكلفة فعلية بتحل محل التقدير.'],
+  icCount: ['Issues', 'عدد'], icAllOpen: ['All open', 'كل المفتوحة'], icLinkedNcr: ['NCR', 'NCR'], icMatches: ['{n} matches', '{n} نتيجة'], icShowing: ['showing first {n}', 'معروض أول {n}'],
+  icRaisedOn: ['Date raised', 'تاريخ التسجيل'], icNoCloseDate: ['{n} closed items have no closing date, so they are not in the closed bars (fill “Date closed”).', '{n} بند مُغلق مالوش تاريخ إغلاق، فمش ظاهر في أعمدة المُغلق (املأ «تاريخ الإغلاق»).'],
+  icYes: ['Yes', 'نعم'], icNo: ['No', 'لا'], icAsOf: ['Days are counted to today', 'الأيام محسوبة لحد النهارده']
+});
+
+const ICV = {
+  key: n => n.pkg + '-' + String(Math.round(+n.ncrNo || 0)).padStart(3, '0'),
+  priColor: p => ({ 'Very High': '#b3261e', High: '#e0702a', Medium: '#c08400', Low: '#169a55' }[p] || '#8a93a6'),
+  stColor: s => ({ Closed: 'b-green', Cancelled: 'b-grey', 'Not Started': 'b-amber' }[s] || 'b-red'),
+  cfg() { const rows = (S.data.issueCfgRows && S.data.issueCfgRows.length) ? S.data.issueCfgRows : (S.data.issueCfg && S.data.issueCfg.length ? S.data.issueCfg : IC.DEFAULT); return IC.cfg(rows); },
+  async load(force) {
+    if (S.data.issues && !force) return;
+    if (S.demo) { S.data.issues = ICV.demo(); S.data.issueCfgRows = IC.DEFAULT; return; }
+    const r = await api({ fn: 'issues' }), P = r.issues || { rows: [], T: [] };
+    P.rows.forEach(x => ['desc', 'rca', 'resp', 'solution', 'risks'].forEach(k => { x[k] = typeof x[k] === 'number' ? (P.T[x[k]] || '') : (x[k] || ''); }));
+    S.data.issues = P.rows; S.data.issueCfgRows = r.cfg || [];
+  },
+  compute() {
+    const by = {}; S.data.ncr.forEach(n => { by[ICV.key(n)] = n; });
+    S.ic = IC.all(S.data.issues || [], by, ICV.cfg(), D.todayStr());
+    S.icBy = {}; S.ic.forEach(x => { S.icBy[x.ncrKey] = x; });
+    return S.ic;
+  },
+  demo() {
+    const C = IC.cfg(IC.DEFAULT), imp = Object.keys(C.imp), urg = Object.keys(C.urg), fam = Object.keys(C.fam), cats = C.impCat; let seed = 7;
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, pick = a => a[Math.floor(rnd() * a.length)];
+    return S.data.ncr.map((n, i) => ({ id: 'IC-' + String(i + 1).padStart(4, '0'), ncrKey: ICV.key(n), desc: 'Demo description for ' + (n.subject || 'NCR'), rca: 'Workmanship and supervision did not meet the specified standard.',
+      impCat: pick(cats), impact: pick(imp), urgency: pick(urg), status: n.status === 'CLOSED' ? 'Closed' : n.status === 'CANCEL' ? 'Cancelled' : 'In Progress',
+      resp: 'Contractor QA/QC Manager; SCG Quality Engineer (verification); APM (closure approval)', solution: 'Corrective: repair per approved method statement. Preventive: inspection before WIR.',
+      risks: 'Rework and reduced service life.', family: pick(fam), actCost: '', delayDays: rnd() < .15 ? Math.round(rnd() * 10) : '', backCharge: 'Yes',
+      notified: rnd() < .5 ? n.issued : '', respDate: '', capaDate: '', reinspDate: '', corrRef: '', remarks: '', closed: n.closed || '' }));
+  },
+  inPkg: x => !S.ui.pkg || (x.ncr && x.ncr.pkg === S.ui.pkg) || (!x.ncr && x.ncrKey.startsWith(S.ui.pkg + '-')),
+  title: x => (x.ncr && x.ncr.subject) || x.ncrKey,
+  bld: x => x.ncr ? (x.ncr.written || bldShort(x.ncr.building) || '') : '',
+  priBadge: x => x.priority ? `<span class="badge" style="background:${ICV.priColor(x.priority)};color:#fff">${esc(x.priority)} · ${n0(x.score)}</span>` : '<span class="muted">—</span>',
+  stBadge: x => `<span class="badge ${ICV.stColor(x.status)}">${esc(x.status || '—')}${x.open && isNum(x.days) ? ' · ' + x.days + 'd' : ''}</span>${x.slaBreach ? ` <span class="badge b-red" title="${esc(t('icSlaTarget', { d: x.sla }))}">⏰ ${t('icOver')}</span>` : ''}`,
+  money: v => isNum(v) ? n0(v) : '—'
+};
+
+/* ---------- page ---------- */
+APP.views.issues = async function (m, header) {
+  if (!S.data.issues) {
+    m.innerHTML = header + `<div class="card state"><div class="ico">⏳</div><h3>${t('icLoading')}</h3></div>`;
+    try { await ICV.load(); } catch (e) { m.innerHTML = header + stateBox('⚠️', errMsg(e), ''); return; }
+    if (S.view !== 'ncr' || (S.ui.ncrTab || 'dash') !== 'issues') return;
+  }
+  ICV.compute();
+  const mode = S.ui.icMode || 'overview', all = S.ic.filter(ICV.inPkg);
+  if (!all.length) {
+    m.innerHTML = header + stateBox('🗂', t('icNone'), t('icNoneHint'));
+    return;
+  }
+  const seg = `<div class="icseg no-print" role="tablist">${[['overview', '📊 ' + t('icOverview')], ['register', '📋 ' + t('icRegister')], ['cost', '💰 ' + t('icCost')]].map(([k, l]) => `<button type="button" role="tab" class="btn sm ${mode === k ? '' : 'sec'}" data-icm="${k}" aria-selected="${mode === k}">${l}</button>`).join(' ')}</div>`;
+  m.innerHTML = header + seg + `<div id="icBody">${ICV[mode](all)}</div>`;
+  $$('[data-icm]').forEach(b => b.addEventListener('click', () => { S.ui.icMode = b.dataset.icm; APP.views.ncr(m); }));
+  ICV['bind_' + mode] && ICV['bind_' + mode](m, all);
+  $$('[data-ic]', m).forEach(b => b.addEventListener('click', () => ICV.detail(b.dataset.ic, () => APP.views.ncr(m))));
+};
+
+ICV.overview = function (all) {
+  const eff = all.filter(x => x.effective), open = all.filter(x => x.open), closed = all.filter(x => x.status === 'Closed');
+  const hi = open.filter(x => x.priority === 'High' || x.priority === 'Very High'), sla = open.filter(x => x.slaBreach);
+  const C = ICV.cfg(), cats = Object.keys(C.cat);
+  const top = open.filter(x => isNum(x.score)).sort((a, b) => b.score - a.score || (b.days || 0) - (a.days || 0)).slice(0, 5);
+  return `<div class="kpis">
+    ${kpi(t('icLogged'), n0(eff.length), { cls: 'blue', icon: '🗂', hint: all.length - eff.length ? (all.length - eff.length) + ' cancelled' : '' })}
+    ${kpi(t('icOpen'), n0(open.length), { cls: 'red', icon: '🔓' })}
+    ${kpi(t('icResolution'), pc(pct(closed.length, eff.length)), { cls: 'green', formula: 'closed ÷ logged (cancelled excluded)' })}
+    ${kpi(t('icSla'), n0(sla.length), { cls: sla.length ? 'red' : 'green', icon: '⏰', formula: 'open & days > SLA of its priority' })}
+    ${kpi(t('icMedAge'), n0(median(open.map(x => x.days))) + ` <small>${t('days')}</small>`, { cls: 'amber' })}
+    ${kpi(t('icHighOpen'), n0(hi.length), { cls: hi.length ? 'red' : 'green', icon: '🔥' })}
+    ${kpi(t('icConc'), n0(sum(eff.map(x => x.total))) + ' <small>EGP</small>', { icon: '💰', formula: 'Σ total CoNC (estimate or actual + delay)' })}
+    ${kpi(t('icBack'), n0(sum(eff.map(x => x.back))) + ' <small>EGP</small>', { icon: '↩️' })}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>${t('icByCat')}</h3>${hbars(cats.map(c => [c, eff.filter(x => x.ncr && x.ncr.cat === c).length]).filter(e => e[1]), { fmt: n0, label: c => c + ' · ' + (C.cat[c] || '') + ' — ' + t('icOpen') + ' ' + open.filter(x => x.ncr && x.ncr.cat === c).length, color: 'var(--red)' })}</div>
+    <div class="card"><h3>${t('icByPri')}</h3>${hbars(C.pri.slice().reverse().map(p => [p.name, open.filter(x => x.priority === p.name).length]), { fmt: n0, color: k => ICV.priColor(k) })}
+      <h3 style="margin-top:16px">${t('icByStage')}</h3>${hbars(topEntries(countBy(open, x => x.stage), 8), { fmt: n0, color: 'var(--blue, #2f6fdb)' })}</div>
+    <div class="card"><h3>${t('icTrend')}</h3><div class="chart-box"><canvas id="icTr" role="img" aria-label="${t('icTrend')}"></canvas></div>${closed.filter(x => !x.closedOn).length ? `<p class="hint-line">ℹ️ ${t('icNoCloseDate', { n: closed.filter(x => !x.closedOn).length })}</p>` : ''}</div>
+    <div class="card"><h3>${t('icByImpCat')}</h3>${hbars(topEntries(countBy(eff, x => x.impCat), 10), { fmt: n0 })}</div>
+  </div>
+  <div class="card"><h3>🔥 ${t('icTop')}</h3>${ICV.table(top, true)}</div>
+  <p class="hint-line">ℹ️ ${t('icAsOf')} (${esc(D.todayStr())}).</p>`;
+};
+ICV.bind_overview = function (m, all) {
+  const eff = all.filter(x => x.effective);
+  const mi = countBy(eff.filter(x => x.raised), x => x.raised.slice(0, 7)), mc = countBy(eff.filter(x => x.status === 'Closed' && x.closedOn), x => x.closedOn.slice(0, 7));
+  const ks = uniq(Object.keys(mi).concat(Object.keys(mc))).slice(-18);
+  mkChart('icTr', { type: 'bar', data: { labels: ks.map(D.monthLabel), datasets: [{ label: t('icRaised'), data: ks.map(k => mi[k] || 0), backgroundColor: '#d33f49', borderRadius: 6 }, { label: t('icClosedM'), data: ks.map(k => mc[k] || 0), backgroundColor: '#169a55', borderRadius: 6 }] }, options: { scales: { x: {}, y: { beginAtZero: true } } } });
+};
+
+ICV.table = function (list, compact) {
+  return tableHTML([
+    { k: 'id', label: t('icId'), fmt: x => `<b class="ltr">${esc(x.id)}</b><div class="muted ltr" style="font-size:.8em">${esc(x.ncrKey)}</div>` },
+    { k: 'title', label: t('icIssue'), full: true, fmt: x => `<b>${esc(ICV.title(x))}</b><div class="muted" style="font-size:.8em">${esc(ICV.bld(x))}${x.nature ? ' · ' + esc(x.nature) : ''}</div>` },
+    { k: 'pri', label: t('icPriority'), fmt: ICV.priBadge },
+    { k: 'st', label: t('icStatus'), fmt: ICV.stBadge },
+    ...(compact ? [] : [{ k: 'stage', label: t('icStage'), fmt: x => esc(x.stage) }, { k: 'total', label: t('icTotal'), cls: 'n', fmt: x => ICV.money(x.total) }]),
+    { k: 'x', label: '', cls: 'act', fmt: x => `<button class="btn sm sec" type="button" data-ic="${esc(x.id)}">🔎</button>` }], list, { empty: t('noData') });
+};
+
+ICV.register = function (all) {
+  const C = ICV.cfg(), f = S.ui.icf || (S.ui.icf = { st: 'open', pri: '', trade: '', imp: '', cat: '', q: '' }), q = f.q.toLowerCase();
+  const list = all.filter(x => (f.st === 'open' ? x.open : !f.st || x.status === f.st) && (!f.pri || x.priority === f.pri) && (!f.trade || (x.ncr && x.ncr.trade === f.trade))
+    && (!f.imp || x.impCat === f.imp) && (!f.cat || (x.ncr && x.ncr.cat === f.cat))
+    && (!q || [x.id, x.ncrKey, ICV.title(x), ICV.bld(x), x.desc, x.family].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || (b.days || 0) - (a.days || 0));
+  S.ui.icList = list;
+  return `<div class="toolbar card">
+    <div class="field narrow"><label for="icS">${t('icStatus')}</label><select class="input" id="icS">${optionList([['open', t('icAllOpen')], ...C.status.map(s => [s, s])], f.st, t('all'))}</select></div>
+    <div class="field narrow"><label for="icP">${t('icPriority')}</label><select class="input" id="icP">${optionList(C.pri.map(p => p.name).reverse(), f.pri, t('all'))}</select></div>
+    <div class="field narrow"><label for="icT">${t('trade')}</label><select class="input" id="icT">${optionList(uniq(all.map(x => x.ncr && x.ncr.trade)), f.trade, t('all'))}</select></div>
+    <div class="field narrow"><label for="icI">${t('icImpCat')}</label><select class="input" id="icI">${optionList(C.impCat, f.imp, t('all'))}</select></div>
+    <div class="field narrow"><label for="icC">${t('icCat')}</label><select class="input" id="icC">${optionList(Object.keys(C.cat).map(c => [c, c + ' · ' + C.cat[c]]), f.cat, t('all'))}</select></div>
+    <div class="field wide"><label for="icQ">${t('search')}</label><input class="input" id="icQ" type="search" value="${esc(f.q)}"></div>
+    <button class="btn sec" type="button" id="icCsv" style="align-self:flex-end">⬇ CSV</button></div>
+    <p class="hint-line">${t('icMatches', { n: list.length })}${list.length > 300 ? ' · ' + t('icShowing', { n: 300 }) : ''}</p>` + ICV.table(list.slice(0, 300));
+};
+ICV.bind_register = function (m) {
+  const f = S.ui.icf, re = () => APP.views.ncr(m);
+  [['icS', 'st'], ['icP', 'pri'], ['icT', 'trade'], ['icI', 'imp'], ['icC', 'cat']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { f[k] = e.target.value; re(); }));
+  $('#icQ').addEventListener('input', e => { f.q = e.target.value; clearTimeout(S.ui.icqt); S.ui.icqt = setTimeout(() => { re(); const i = $('#icQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); });
+  $('#icCsv').addEventListener('click', () => ICV.csv(S.ui.icList || []));
+};
+ICV.csv = function (list) {
+  const H = [['ID', 'id'], ['NCR No.', 'ncrKey'], ['Issue / Concern', x => ICV.title(x)], ['Package', x => x.ncr ? x.ncr.pkg : ''], ['Building', x => ICV.bld(x)], ['Trade', x => x.ncr ? x.ncr.trade : ''],
+    ['Cat Code', x => x.ncr ? x.ncr.cat : ''], ['Nature', 'nature'], ['Impact Category', 'impCat'], ['Impact', 'impact'], ['Urgency', 'urgency'], ['Score', 'score'], ['Priority', 'priority'], ['Ranking', 'rank'],
+    ['Status', 'status'], ['Date Raised', 'raised'], ['Date Closed', 'closedOn'], ['Days Open', 'days'], ['SLA Days', 'sla'], ['Past SLA', x => x.slaBreach ? 'Yes' : ''], ['Lifecycle Stage', 'stage'],
+    ['Description', 'desc'], ['Root Cause Analysis', 'rca'], ['Responsible Parties', 'resp'], ['Proposed Solution', 'solution'], ['Risks Associated', 'risks'], ['Rework Family', 'family'],
+    ['Est. CoNC (EGP)', 'est'], ['Actual CoNC (EGP)', 'actCost'], ['Delay Days', 'delayDays'], ['Delay Cost (EGP)', 'delayCost'], ['Total CoNC (EGP)', 'total'], ['Back-charge?', 'backCharge'], ['Back-charge (EGP)', 'back'],
+    ['Contractor Notified', 'notified'], ['Response Due', 'respDue'], ['Contractor Response Date', 'respDate'], ['CAPA Due', 'capaDue'], ['CAPA / RCA Submitted', 'capaDate'], ['Re-inspection Date', 'reinspDate'],
+    ['Correspondence Ref.', 'corrRef'], ['Remarks', 'remarks']];
+  downloadCsv([H.map(h => h[0]), ...list.map(x => H.map(h => { const v = typeof h[1] === 'function' ? h[1](x) : x[h[1]]; return v === null || v === undefined ? '' : v; }))], `Issues_Concerns_${D.todayStr()}.csv`);
+};
+
+ICV.cost = function (all) {
+  const eff = all.filter(x => x.effective), pk = uniq(eff.map(x => x.ncr ? x.ncr.pkg : x.ncrKey.split('-')[0]));
+  const rows = pk.map(p => { const l = eff.filter(x => (x.ncr ? x.ncr.pkg : x.ncrKey.split('-')[0]) === p); return { p, n: l.length, open: l.filter(x => x.open).length, est: sum(l.map(x => x.est)), delay: sum(l.map(x => x.delayCost)), total: sum(l.map(x => x.total)), back: sum(l.map(x => x.back)) }; });
+  const tot = k => sum(rows.map(r => r[k]));
+  return `<div class="card"><h3>${t('icByPkg')}</h3>${tableHTML([{ k: 'p', label: t('pkg'), fmt: r => `<b>${esc(r.p)}</b>` }, { k: 'n', label: t('icCount'), cls: 'n', fmt: r => n0(r.n) }, { k: 'open', label: t('icOpen'), cls: 'n', fmt: r => n0(r.open) },
+    { k: 'est', label: t('icEst'), cls: 'n', fmt: r => n0(r.est) }, { k: 'delay', label: t('icDelayCost'), cls: 'n', fmt: r => n0(r.delay) }, { k: 'total', label: t('icTotal'), cls: 'n', fmt: r => `<b>${n0(r.total)}</b>` }, { k: 'back', label: t('icBack'), cls: 'n', fmt: r => n0(r.back) }],
+    rows, { flat: true, foot: { p: '<b>Σ</b>', n: n0(tot('n')), open: n0(tot('open')), est: n0(tot('est')), delay: n0(tot('delay')), total: `<b>${n0(tot('total'))}</b>`, back: n0(tot('back')) } })}</div>
+    <div class="card"><h3>${t('icByFam')}</h3>${hbars(topEntries(sumBy(eff, x => x.family, x => x.total), 10), { fmt: v => n0(v) + ' EGP', color: 'var(--accent)' })}</div>
+    <p class="hint-line">ℹ️ ${t('icCostNote')}</p>`;
+};
+
+/* ---------- detail / edit ---------- */
+ICV.detail = function (id, after) {
+  const x = S.ic.find(i => i.id === id); if (!x) return;
+  const row = (l, v) => `<div class="kv"><span class="k">${esc(l)}</span><span class="v">${v === '' || v === null || v === undefined ? '—' : v}</span></div>`;
+  const txt = v => v ? `<div style="white-space:pre-wrap">${esc(v)}</div>` : '—', d = v => v ? dt(v) : '—';
+  const sec = (title, inner) => `<div class="card" style="margin:0 0 10px"><h4 style="margin:0 0 8px">${esc(title)}</h4>${inner}</div>`;
+  const n = x.ncr || {};
+  const body = `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${ICV.priBadge(x)} ${ICV.stBadge(x)} <span class="badge b-grey">${esc(x.stage)}</span></div>
+    ${sec(t('icSecId'), row(t('icLinkedNcr'), `<b class="ltr">${esc(x.ncrKey)}</b>`) + row(t('subject'), esc(ICV.title(x))) + row(t('pkg'), esc(n.pkg)) + row(t('building'), esc(ICV.bld(x))) + row(t('trade'), esc(n.trade)) +
+      row(t('icCat'), esc((n.cat || '') + (x.nature ? ' · ' + x.nature : ''))) + row(t('icRaisedOn'), d(x.raised)) + row(t('icClosedOn'), d(x.closedOn)) + row(t('icDays'), n0(x.days)) + row(t('hold'), n.hold ? n0(n.hold) : ''))}
+    ${sec(t('icSecAss'), row(t('icImpCat'), esc(x.impCat)) + row(t('icImpact'), esc(x.impact)) + row(t('icUrgency'), esc(x.urgency)) + row(t('icScore'), n0(x.score)) + row(t('icPriority'), esc(x.priority)) + row(t('icRank'), n0(x.rank)) + row('SLA', isNum(x.sla) ? x.sla + ' d' : ''))}
+    ${sec(t('icSecAna'), `<b>${t('icDesc')}</b>${txt(x.desc)}<b style="display:block;margin-top:8px">${t('icRca')}</b>${txt(x.rca)}`)}
+    ${sec(t('icSecAct'), `<b>${t('icResp')}</b>${txt(x.resp)}<b style="display:block;margin-top:8px">${t('icSol')}</b>${txt(x.solution)}<b style="display:block;margin-top:8px">${t('icRisks')}</b>${txt(x.risks)}`)}
+    ${sec(t('icSecCost'), row(t('icFamily'), esc(x.family)) + row(t('icEst'), ICV.money(x.est)) + row(t('icAct'), ICV.money(IC.num(x.actCost))) + row(t('icDelayDays'), esc(x.delayDays)) + row(t('icDelayCost'), ICV.money(x.delayCost)) +
+      row(t('icTotal'), `<b>${ICV.money(x.total)}</b>`) + row(t('icBackQ'), esc(x.backCharge)) + row(t('icBack'), ICV.money(x.back)))}
+    ${sec(t('icSecLife'), row(t('icNotified'), d(x.notified)) + row(t('icRespDue'), d(x.respDue)) + row(t('icRespDate'), d(x.respDate)) + row(t('icRespDays'), n0(x.respDays)) + row(t('icCapaDue'), d(x.capaDue)) +
+      row(t('icCapa'), d(x.capaDate)) + row(t('icReinsp'), d(x.reinspDate)) + row(t('icStage'), esc(x.stage)) + row(t('icCorr'), esc(x.corrRef)) + row(t('icRemarks'), esc(x.remarks)))}`;
+  openModal(x.id + ' · ' + x.ncrKey, body, (S.role === 'admin' && !S.readOnly ? `<button class="btn" type="button" id="icEditBtn">✏️ ${t('icEdit')}</button>` : '') + `<button class="btn sec" type="button" data-close>${t('close')}</button>`, { wide: true });
+  $('#icEditBtn') && $('#icEditBtn').addEventListener('click', () => ICV.form(x.ncrKey, after));
+};
+
+/** admin: create or edit the analysis of one NCR */
+ICV.form = function (key, after) {
+  const C = ICV.cfg(), x = (S.icBy && S.icBy[key]) || { ncrKey: key, status: 'In Progress', backCharge: 'Yes' }, n = S.data.ncr.find(v => ICV.key(v) === key) || {};
+  const sel = (id, list, v, req) => `<select class="input" id="${id}">${optionList(list, v || '', req ? t('choose') : '—')}</select>`;
+  const inp = (id, v, type = 'text', attrs = '') => `<input class="input ${type === 'date' || type === 'number' ? 'ltr' : ''}" id="${id}" type="${type}" value="${esc(v || '')}" ${attrs}>`;
+  const ta = (id, v, rows = 3) => `<textarea class="input" id="${id}" rows="${rows}" maxlength="3000">${esc(v || '')}</textarea>`;
+  const f = (id, label, html, span) => `<div class="field ${span ? 'span2' : ''}"><label for="${id}">${esc(label)}</label>${html}</div>`;
+  openModal((x.id ? t('icEdit') : t('icAdd')) + ' · ' + key, `<p class="hint-line"><b>${esc(n.subject || '')}</b></p>
+    <div class="form-grid">
+      ${f('fSt', t('icStatus'), sel('fSt', C.status, x.status, true))}${f('fCl', t('icClosedOn'), inp('fCl', x.closed, 'date', `max="${D.todayStr()}"`))}
+      ${f('fIc', t('icImpCat'), sel('fIc', C.impCat, x.impCat))}${f('fFam', t('icFamily'), sel('fFam', Object.keys(C.fam), x.family))}
+      ${f('fImp', t('icImpact'), sel('fImp', Object.keys(C.imp), x.impact))}${f('fUrg', t('icUrgency'), sel('fUrg', Object.keys(C.urg), x.urgency))}
+      <p class="hint-line span2" id="fPrev"></p>
+      ${f('fDesc', t('icDesc'), ta('fDesc', x.desc, 3), 1)}${f('fRca', t('icRca'), ta('fRca', x.rca, 2), 1)}
+      ${f('fResp', t('icResp'), ta('fResp', x.resp, 2), 1)}${f('fSol', t('icSol'), ta('fSol', x.solution, 3), 1)}${f('fRisk', t('icRisks'), ta('fRisk', x.risks, 2), 1)}
+      ${f('fAct', t('icAct') + ' (EGP)', inp('fAct', x.actCost, 'number', 'min="0"'))}${f('fDel', t('icDelayDays'), inp('fDel', x.delayDays, 'number', 'min="0"'))}
+      ${f('fBc', t('icBackQ'), sel('fBc', [['Yes', t('icYes')], ['No', t('icNo')]], x.backCharge))}${f('fCor', t('icCorr'), inp('fCor', x.corrRef))}
+      ${f('fNot', t('icNotified'), inp('fNot', x.notified, 'date', `max="${D.todayStr()}"`))}${f('fRd', t('icRespDate'), inp('fRd', x.respDate, 'date', `max="${D.todayStr()}"`))}
+      ${f('fCapa', t('icCapa'), inp('fCapa', x.capaDate, 'date', `max="${D.todayStr()}"`))}${f('fRe', t('icReinsp'), inp('fRe', x.reinspDate, 'date', `max="${D.todayStr()}"`))}
+      ${f('fRem', t('icRemarks'), ta('fRem', x.remarks, 2), 1)}<div class="err-line span2" id="fErr"></div></div>`,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="fSave">💾 ${t('save')}</button>`, { wide: true });
+  const read = () => ({ id: x.id || '', ncrKey: key, status: $('#fSt').value, closed: $('#fCl').value, impCat: $('#fIc').value, family: $('#fFam').value, impact: $('#fImp').value, urgency: $('#fUrg').value,
+    desc: $('#fDesc').value.trim(), rca: $('#fRca').value.trim(), resp: $('#fResp').value.trim(), solution: $('#fSol').value.trim(), risks: $('#fRisk').value.trim(),
+    actCost: $('#fAct').value, delayDays: $('#fDel').value, backCharge: $('#fBc').value, corrRef: $('#fCor').value.trim(), notified: $('#fNot').value, respDate: $('#fRd').value,
+    capaDate: $('#fCapa').value, reinspDate: $('#fRe').value, remarks: $('#fRem').value.trim() });
+  const prev = () => { const r = read(), c = IC.calc(r, n, C, D.todayStr()); $('#fPrev').innerHTML = c.score != null ? `🎯 ${esc(t('icPreview', { s: c.score, p: c.priority }))}${isNum(c.sla) ? ' · SLA ' + c.sla + ' d' : ''}${isNum(c.total) ? ' · 💰 ' + n0(c.total) + ' EGP' : ''}` : ''; };
+  ['fImp', 'fUrg', 'fFam', 'fAct', 'fDel', 'fSt'].forEach(id => $('#' + id).addEventListener('input', prev)); prev();
+  $('#fSave').addEventListener('click', async () => {
+    const r = read(); if (!r.status) { $('#fErr').textContent = t('required'); return; }
+    const b = $('#fSave'); b.disabled = true; lockModal(true);
+    try {
+      const res = await act(Object.assign({ fn: 'saveIssue' }, r), () => ({ ok: true, record: Object.assign({}, r, { id: r.id || 'IC-D' + Date.now(), closed: r.status === 'Closed' && !r.closed ? (n.closed || D.todayStr()) : r.closed }) }));
+      const rec = res.record || r, list = S.data.issues || (S.data.issues = []), i = list.findIndex(v => v.id === rec.id);
+      if (i < 0) list.push(rec); else list[i] = Object.assign(list[i], rec);
+      ICV.syncNcr(key, rec.status, rec.closed); TC.build(); lockModal(false); closeModal(); toast(t('icSaved'), 'ok'); after && after();
+    } catch (e) { if (e.handled) return; lockModal(false); b.disabled = false; $('#fErr').textContent = errMsg(e); }
+  });
+};
+/** same rule as the server: issue status drives the NCR status */
+ICV.syncNcr = function (key, status, closed) {
+  const n = S.data.ncr.find(v => ICV.key(v) === key); if (!n) return;
+  n.status = status === 'Closed' ? 'CLOSED' : status === 'Cancelled' ? 'CANCEL' : 'OPEN';
+  if (n.status === 'CLOSED' && !n.closed) n.closed = closed || D.todayStr();
+  if (n.status === 'OPEN') n.closed = '';
+};
 
 boot();
 </script>
