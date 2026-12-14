@@ -251,6 +251,58 @@ table.rtable{width:100%;border-collapse:collapse}
 .cmp-tbl td,.cmp-tbl th{padding:8px 10px}
 .print-only{display:none}
 
+
+/* ---------- Pours (concrete pour supervision) ---------- */
+.psubs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.pcards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.pcard{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;border-inline-start:5px solid var(--navy2);display:flex;flex-direction:column;gap:8px;min-width:0}
+.pcard.red{border-inline-start-color:var(--red)}.pcard.amber{border-inline-start-color:var(--amber)}.pcard.green{border-inline-start-color:var(--green)}
+.pcard h4{margin:0;font-size:1em;color:var(--navy);overflow-wrap:anywhere}
+.pcard .bld{color:var(--muted);font-size:.86em;overflow-wrap:anywhere}
+.pmeta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:.85em}
+.pmeta b{color:var(--ink);font-weight:700}
+.pacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}.pacts .btn{flex:1 1 auto}
+.psec{margin-bottom:8px}
+.psec>h3{display:flex;align-items:center;gap:8px;margin:18px 0 10px;font-size:1.05em;color:var(--navy)}
+.psec>h3 .cnt{background:#e6eaf0;border-radius:999px;padding:0 10px;font-size:.8em;font-family:Inter,sans-serif}
+.psec .empty{color:var(--muted);font-size:.9em;background:#fff;border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.achips{display:flex;flex-wrap:wrap;gap:5px}
+.achip{font-size:.74em;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.achip.red{background:var(--red-bg);color:var(--red)}.achip.amber{background:var(--amber-bg);color:#8a5d00}.achip.green{background:var(--green-bg);color:var(--green)}
+.b-plan{background:#e8eefb;color:var(--navy2)}.b-grey{background:#eef1f5;color:var(--muted)}
+.modal.wide{max-width:920px}
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fgrid .span2{grid-column:span 2}.fgrid .span3{grid-column:1/-1}
+.fsec{grid-column:1/-1;font-weight:800;color:var(--navy);border-bottom:2px solid var(--orange);padding-bottom:4px;margin-top:6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fsec small{color:var(--muted);font-weight:600}
+.fhint{font-size:.78em;color:var(--muted)}
+.ichips{display:flex;flex-wrap:wrap;gap:6px}
+.ichips .chip{min-height:34px;font-size:.84em}
+.prev-alerts{grid-column:1/-1;background:#f5f7fa;border-radius:12px;padding:10px 12px;min-height:44px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#eef1f5;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.8em}
+.ph img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+.ph .tag{position:absolute;bottom:4px;inset-inline-start:4px;background:rgba(11,31,58,.78);color:#fff;font-size:.7em;padding:1px 7px;border-radius:6px;font-weight:700}
+.ph .del{position:absolute;top:4px;inset-inline-end:4px;border:0;background:rgba(214,69,69,.92);color:#fff;width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:.9em}
+.pupl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pupl label.btn{width:100%;font-size:.88em;padding:0 8px}
+.pupl input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:130;display:flex;align-items:center;justify-content:center;padding:10px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:100%;border-radius:8px}
+.cube-box{display:flex;flex-wrap:wrap;gap:8px}
+.cube-box .cb{background:#f5f7fa;border-radius:10px;padding:8px 12px;font-size:.88em}
+.rep-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:3px solid var(--navy2);padding-bottom:10px;margin-bottom:14px}
+.rep-head h2{margin:0;color:var(--navy)}
+.rep-pour{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;break-inside:avoid}
+.rep-pour h4{margin:0 0 6px;color:var(--navy)}
+.rep-pour .phgrid{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px}
+.rep-pour .ph{aspect-ratio:4/3;background:#1b2636}.rep-pour .ph img{cursor:zoom-in;object-fit:contain}
+.tiny{font-size:.8em;color:var(--muted)}
+@media (max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fgrid .span2,.fgrid .span3{grid-column:1/-1}.rep-pour .phgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.fgrid .mfull{grid-column:1/-1}}
+@media (max-width:340px){.fgrid{grid-template-columns:1fr}}
+@media print{.rep-pour{border-color:#bbb}.rep-pour .phgrid{grid-template-columns:repeat(4,1fr)}.pcard{box-shadow:none;border:1px solid #ccd3dc}}
+
 /* ---------- Print ---------- */
 @media print{
   @page{size:A4;margin:12mm}
@@ -857,7 +909,7 @@ function startDemo() {
   startSession(null, role, true);
 }
 function startSession(token, role, demo) {
-  S.token = token; S.role = role; S.demo = demo;
+  S.token = token; S.role = role; S.demo = demo; S.P = null;
   S.requests = []; S.engineers = []; S.lastUpdated = null;
   S.filters = { pkg: '', bld: '', disc: '', q: '', sort: 'old' };
   S.sumDay = Calc.todayStr();
@@ -870,7 +922,7 @@ function startSession(token, role, demo) {
   loadData();
 }
 function logout(msg) {
-  S.token = null; S.role = null; S.demo = false; S.requests = []; S.engineers = [];
+  S.token = null; S.role = null; S.demo = false; S.requests = []; S.engineers = []; S.P = null;
   destroyCharts(); closeModal(true);
   $('#main').innerHTML = ''; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden');
   $('#ribbon').classList.add('hidden');
@@ -920,9 +972,9 @@ function renderLastUpd() {
    11) NAVIGATION
    ===================================================================== */
 function tabsForRole() {
-  if (S.role === 'engineer') return [['requests', 'navRequests'], ['batch', 'navBatch']];
-  if (S.role === 'manager') return [['summary', 'navSummary']];
-  return [['dash', 'navDash'], ['kpi', 'navKpi'], ['reports', 'navReports'], ['summary', 'navSummary'], ['requests', 'navRequests'], ['batch', 'navBatch']];
+  if (S.role === 'engineer') return [['requests', 'navRequests'], ['batch', 'navBatch'], ['pours', 'navPours']];
+  if (S.role === 'manager') return [['summary', 'navSummary'], ['pours', 'navPours']];
+  return [['dash', 'navDash'], ['kpi', 'navKpi'], ['reports', 'navReports'], ['summary', 'navSummary'], ['requests', 'navRequests'], ['batch', 'navBatch'], ['pours', 'navPours']];
 }
 function renderTabs() {
   $('#tabs').innerHTML = tabsForRole().map(([v, k]) => `<button type="button" data-view="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${t(k)}</button>`).join('');
@@ -938,6 +990,7 @@ function go(view) {
    ===================================================================== */
 function render() {
   if (!S.role) return;
+  if (S.view === 'pours') { renderPours(); return; }
   destroyCharts();
   const m = $('#main');
   if (S.loading) { m.innerHTML = `<div class="page-title"><div class="skel" style="height:30px;width:220px"></div></div>` + (S.view === 'requests' || S.view === 'batch' ? skelRows(6) : skelKpis(4) + skelRows(4)); return; }
@@ -1492,6 +1545,646 @@ function reportText(rep, title) {
   return L2.join('\n');
 }
 
+
+/* =====================================================================
+   21) POURS — concrete pour supervision (separate "NOOR Pours" Google Sheet)
+       Plan → Poured (engineer, with photos) → Reviewed (manager / admin).
+       Release no. empty = "pour without release"; cubes come from Site Control Pro.
+   ===================================================================== */
+Object.assign(L, {
+  navPours: ['🏗 Pours', '🏗 الصب'], pTitle: ['Concrete pours', 'متابعة الصب'], pLoading: ['Loading pours…', 'جاري تحميل سجل الصب…'],
+  pSched: ['📅 Schedule', '📅 جدول الصب'], pLog: ['📋 Log', '📋 سجل الصب'], pDash: ['📊 Dashboard', '📊 اللوحة'], pDay: ['🖨 Daily report', '🖨 التقرير اليومي'],
+  pNew: ['＋ Register a pour', '＋ تسجيل صب'], pPlanNew: ['📅 Plan a pour', '📅 إضافة صب مخطط'], pSheet: ['📄 Sheet', '📄 الشيت'],
+  Planned: ['Planned', 'مخطط'], Poured: ['Poured', 'تم الصب'], Reviewed: ['Reviewed', 'مراجَع'], Cancelled: ['Cancelled', 'ملغى'],
+  pOverdue: ['Overdue — not registered', 'متأخر — لم يُسجّل'], pToday: ['Planned today', 'مخطط النهارده'], pNext: ['Coming up', 'القادم'],
+  pDoneToday: ['Poured today', 'اتصب النهارده'], pNone: ['Nothing here', 'مفيش حاجة'], pUnplanned: ['Unplanned', 'غير مخطط'],
+  pDo: ['✍️ Register pour', '✍️ سجّل الصب'], pEditPlan: ['✏️ Plan', '✏️ الخطة'], pOpen: ['🔎 Details', '🔎 التفاصيل'],
+  pkg: ['Package', 'الباكج'], bld: ['Building', 'المبنى'], elem: ['Element', 'العنصر'], level: ['Level', 'الدور / المنسوب'], loc: ['Location / grid', 'المكان / المحاور'],
+  ctype: ['Concrete type', 'نوع الخرسانة'], fcu: ['fcu (N/mm²)', 'fcu (ن/مم²)'], relNo: ['Release no.', 'رقم الـ Release'], relDate: ['Release date', 'تاريخ الـ Release'],
+  planDate: ['Plan date', 'التاريخ المخطط'], pourDate: ['Pour date', 'تاريخ الصب'], dQty: ['Design qty (m³)', 'الكمية التصميمية (م³)'], aQty: ['Actual qty (m³)', 'الكمية الفعلية (م³)'],
+  plant: ['Batch plant / supplier', 'المحطة / المورد'], method: ['Placing method', 'طريقة الصب'], trucks: ['Trucks', 'عدد العربيات'], rejected: ['Rejected trucks', 'عربيات مرفوضة'],
+  tickets: ['Delivery tickets', 'أرقام البونات'], tStart: ['Start', 'بداية الصب'], tEnd: ['End', 'نهاية الصب'], maxGap: ['Longest gap between trucks (min)', 'أطول فاصل بين عربيتين (دقيقة)'],
+  slump: ['Slump (mm)', 'الهبوط (مم)'], cTemp: ['Concrete temp (°C)', 'حرارة الخرسانة (°م)'], aTemp: ['Air temp (°C)', 'حرارة الجو (°م)'],
+  cubesN: ['Cubes taken', 'عدد المكعبات'], sample: ['Sample no.', 'رقم العينة'], issues: ['Issues', 'المشاكل'], notes: ['Notes', 'ملاحظات'], supEng: ['Supervising engineer', 'المهندس المشرف'],
+  pSecId: ['Element', 'العنصر'], pSecRel: ['Release', 'الـ Release'], pSecConc: ['Concrete & delivery', 'الخرسانة والتوريد'], pSecQc: ['Site tests', 'اختبارات الموقع'],
+  pSecIss: ['Issues & notes', 'المشاكل والملاحظات'], pSecPh: ['Photos', 'الصور'], pSecPlan: ['Plan', 'الخطة'],
+  phBefore: ['📷 Before', '📷 قبل'], phDuring: ['📷 During', '📷 أثناء'], phAfter: ['📷 After', '📷 بعد'], before: ['Before', 'قبل'], during: ['During', 'أثناء'], after: ['After', 'بعد'],
+  phHint: ['Photos are reduced on the phone and stamped with the date before upload (max {n} per pour).', 'الصور بتتصغّر على الموبايل ويتكتب عليها التاريخ قبل الرفع (حد أقصى {n} صور للصب).'],
+  pSave: ['💾 Save', '💾 حفظ'], pSaving: ['Saving…', 'جاري الحفظ…'], pUploading: ['Uploading photos {i}/{n}…', 'رفع الصور {i}/{n}…'], pSaved: ['Pour saved ✓', 'اتحفظ الصب ✓'],
+  pPhFail: ['{n} photo(s) failed to upload — add them again from the details.', '{n} صورة ماترفعتش — ضيفها تاني من التفاصيل.'],
+  pReqd: ['Fill the required fields (*)', 'املا الخانات المطلوبة (*)'], pPlanSaved: ['Plan saved ✓', 'اتحفظت الخطة ✓'],
+  aNoRel: ['⛔ Poured without release', '⛔ صب بدون Release'], aWaitRel: ['🟡 Waiting for release', '🟡 في انتظار الـ Release'], aRelOk: ['✅ Release {r}', '✅ Release {r}'],
+  aOverdue: ['⏰ Planned date passed', '⏰ عدّى ميعاده ولسه ماتسجلش'], aGap: ['⏱ Gap {v} min between trucks', '⏱ فاصل {v} دقيقة بين العربيات'],
+  aHot: ['🌡 Concrete {v}°C', '🌡 حرارة الخرسانة {v}°م'], aQtyDiff: ['📐 Qty {v}% vs design', '📐 الكمية {v}% عن التصميمي'], aNoCubes: ['🧪 No cubes taken', '🧪 مفيش مكعبات'],
+  aRejected: ['🚫 {v} truck(s) rejected', '🚫 {v} عربية مرفوضة'], aNoPhotos: ['📷 No photos', '📷 مفيش صور'], aCubeFail: ['❌ 28-day cubes failed', '❌ مكعبات 28 يوم فشلت'],
+  aCube7: ['⚠️ 7-day cubes low', '⚠️ مكعبات 7 أيام ضعيفة'], aNone: ['✅ No alerts', '✅ مفيش تنبيهات'],
+  cubesT: ['Cube results (Site Control Pro)', 'نتايج المكعبات (من المتابعة)'], cPass: ['28d PASS', '28 يوم ناجح'], cFail: ['28d FAIL', '28 يوم فاشل'], cPend: ['Waiting for results', 'في انتظار النتايج'],
+  cNoLink: ['No cube record found in Site Control Pro for this release / building / date.', 'مفيش سجل مكعبات في المتابعة لنفس الـ Release أو المبنى والتاريخ.'],
+  mkCube: ['➕ Create cube record in Site Control Pro', '➕ إنشاء سجل مكعبات في المتابعة'], cubeMade: ['Cube record {c} created ✓', 'اتعمل سجل مكعبات {c} ✓'],
+  pEdit: ['✏️ Edit', '✏️ تعديل'], pReview: ['✅ Mark reviewed', '✅ مراجعة'], pUnreview: ['↩ Reopen', '↩ إعادة فتح'], pCancel: ['✖ Cancel plan', '✖ إلغاء الخطة'], pDelete: ['🗑 Delete', '🗑 حذف'],
+  pReviewQ: ['Review note (optional)', 'ملاحظة المراجعة (اختياري)'], pCancelQ: ['Reason (optional)', 'السبب (اختياري)'], pDeleteQ: ['Delete {id} and its photos? This cannot be undone.', 'حذف {id} وصوره؟ مش هينفع ترجعه.'],
+  pDone: ['Done ✓', 'تم ✓'], pAddPh: ['📷 Add photos', '📷 إضافة صور'], pLoadPh: ['Loading photos…', 'جاري تحميل الصور…'], pNoPh: ['No photos yet', 'لسه مفيش صور'],
+  pReviewedBy: ['Reviewed by', 'راجعه'], pCreated: ['Created', 'اتسجل'], pFilterAlerts: ['Alerts only', 'التنبيهات بس'], pAllSt: ['All statuses', 'كل الحالات'],
+  from: ['From', 'من'], to: ['To', 'إلى'], kM3: ['Concrete poured (m³)', 'الخرسانة المصبوبة (م³)'], kPours: ['Pours', 'عدد الصبات'], kPlanDone: ['Plan executed', 'تنفيذ الخطة'],
+  kNoRel: ['Without release', 'بدون Release'], kAlerts: ['Pours with red alerts', 'صبات عليها تنبيه أحمر'], kRej: ['Rejected trucks', 'العربيات المرفوضة'], kCubes: ['28d cube results', 'نتايج 28 يوم'],
+  chWeek: ['m³ per week by package', 'م³ لكل أسبوع حسب الباكج'], chIss: ['Most frequent issues', 'أكتر المشاكل تكراراً'], tByPkg: ['By package', 'حسب الباكج'], tByEng: ['By engineer', 'حسب المهندس'],
+  tRedList: ['Latest pours with red alerts', 'آخر الصبات اللي عليها تنبيه أحمر'], m3: ['m³', 'م³'], diffPct: ['Diff', 'الفرق'],
+  rTitle: ['Daily concrete pour report', 'تقرير الصب اليومي'], rDate: ['Report date', 'تاريخ التقرير'], rLoadPh: ['📷 Load photos', '📷 تحميل الصور'], rNoPours: ['No pours registered on this day.', 'مفيش صب متسجل في اليوم ده.'],
+  rPlannedNot: ['Planned but not registered', 'مخطط ولسه ماتسجلش'], showPh: ['Photos', 'الصور'], noRelShort: ['No release', 'بدون Release'],
+  pDemoNote: ['Demo: changes stay on this screen only.', 'وضع العرض: التغييرات بتفضل على الشاشة بس.']
+});
+const P_ST = ['Planned', 'Poured', 'Reviewed', 'Cancelled'];
+const P_STAGES = ['before', 'during', 'after'];
+const pNum = v => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+const pFmtN = v => { const n = pNum(v); return n === null ? '—' : (Math.round(n * 10) / 10).toLocaleString('en-US'); };
+const pDone = p => p.status === 'Poured' || p.status === 'Reviewed';
+function pApi(body) { return api(Object.assign({ token: S.token }, body)); }
+
+const PU = {
+  /** rebuild lookups after any load/change */
+  index() {
+    const P = S.P;
+    P.cfg = Object.assign({ gap: 30, temp: 32, tol: 0.05, maxPhotos: 8 }, P.lists.cfg || {});
+    P.phBy = {}; P.photos.forEach(x => (P.phBy[x.pourId] = P.phBy[x.pourId] || []).push(x));
+    P.cubeBy = {}; P.cubes.forEach(c => (c.pours || []).forEach(id => (P.cubeBy[id] = P.cubeBy[id] || []).push(c)));
+    P.issAr = {}; P.lists.issues.forEach(i => { P.issAr[i.v] = i.ar; });
+    P.methAr = {}; P.lists.methods.forEach(i => { P.methAr[i.v] = i.ar; });
+    P.pours.forEach(p => { p.photos = (P.phBy[p.id] || []).length; });
+  },
+  st: s => `<span class="badge ${{ Planned: 'b-plan', Poured: 'b-amb', Reviewed: 'b-rep', Cancelled: 'b-grey' }[s] || 'b-grey'}">${esc(t(s))}</span>`,
+  issLabel: v => (LANG === 'ar' && S.P.issAr[v]) ? S.P.issAr[v] : v,
+  methLabel: v => (LANG === 'ar' && S.P.methAr[v]) ? S.P.methAr[v] : v,
+  shortBld: b => String(b || '').replace(/^[A-Z0-9]+ \| /, ''),
+  canEdit(p) { if (p.status === 'Cancelled') return false; if (S.role === 'admin') return true; return p.status !== 'Reviewed'; },
+  /** cube evaluation: 28 d mean ≥ fcu and every result ≥ 0.9 fcu; 7 d mean below 65 % fcu = early warning */
+  cubeEval(c, fcu) {
+    const f = pNum(c.fcu) || pNum(fcu) || 0, nums = s => String(s || '').split(/[;,\s/]+/).map(Number).filter(x => x > 0);
+    const a7 = nums(c.d7), a28 = nums(c.d28), avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    const m7 = avg(a7), m28 = avg(a28);
+    let st = 'pending';
+    if (a28.length && f) st = (m28 >= f && Math.min(...a28) >= 0.9 * f) ? 'pass' : 'fail';
+    return { f, m7, m28, st, low7: !!(a7.length && f && !a28.length && m7 < 0.65 * f) };
+  },
+  cube(p) {
+    const list = S.P.cubeBy[p.id] || [];
+    if (!list.length) return { st: 'none', list: [] };
+    const ev = list.map(c => PU.cubeEval(c, p.fcu));
+    return { list, ev, st: ev.some(e => e.st === 'fail') ? 'fail' : ev.every(e => e.st === 'pass') ? 'pass' : 'pending', low7: ev.some(e => e.low7) };
+  },
+  alerts(p) {
+    const c = S.P.cfg, A = [], td = Calc.todayStr();
+    if (p.status === 'Cancelled') return A;
+    if (!p.releaseNo) A.push(pDone(p) ? { k: 'aNoRel', lvl: 'red' } : { k: 'aWaitRel', lvl: 'amber' });
+    if (p.status === 'Planned' && p.planDate && p.planDate < td) A.push({ k: 'aOverdue', lvl: 'red' });
+    if (!pDone(p)) return A;
+    if (pNum(p.maxGap) > c.gap) A.push({ k: 'aGap', lvl: 'red', v: p.maxGap });
+    if (pNum(p.concTemp) > c.temp) A.push({ k: 'aHot', lvl: 'red', v: p.concTemp });
+    const d = pNum(p.designQty), a = pNum(p.actualQty);
+    if (d > 0 && a > 0 && Math.abs(a - d) / d > c.tol) A.push({ k: 'aQtyDiff', lvl: 'amber', v: (a > d ? '+' : '') + Math.round((a - d) / d * 100) });
+    if (a > 0 && !(pNum(p.cubes) > 0)) A.push({ k: 'aNoCubes', lvl: 'red' });
+    if (pNum(p.rejected) > 0) A.push({ k: 'aRejected', lvl: 'amber', v: p.rejected });
+    if (!(pNum(p.photos) > 0)) A.push({ k: 'aNoPhotos', lvl: 'amber' });
+    const cb = PU.cube(p);
+    if (cb.st === 'fail') A.push({ k: 'aCubeFail', lvl: 'red' }); else if (cb.low7) A.push({ k: 'aCube7', lvl: 'amber' });
+    return A;
+  },
+  level(p) { const A = PU.alerts(p); return A.some(a => a.lvl === 'red') ? 'red' : A.some(a => a.lvl === 'amber') ? 'amber' : pDone(p) ? 'green' : ''; },
+  chips(p, withOk) {
+    const A = PU.alerts(p);
+    const rel = p.releaseNo ? `<span class="achip green">${esc(t('aRelOk', { r: p.releaseNo }))}</span>` : '';
+    return `<div class="achips">${rel}${A.map(a => `<span class="achip ${a.lvl}">${esc(t(a.k, { v: a.v }))}</span>`).join('')}${withOk && !A.length && !rel ? `<span class="achip green">${t('aNone')}</span>` : ''}</div>`;
+  },
+  date: p => pDone(p) ? p.pourDate : p.planDate,
+  inPkg: p => !S.P.f.pkg || p.pkg === S.P.f.pkg
+};
+
+/* ---------- loading ---------- */
+async function loadPours(force) {
+  if (S.P && S.P.loaded && !force) return;
+  const td = Calc.today(), keep = S.P ? { tab: S.P.tab, f: S.P.f, d: S.P.d, day: S.P.day, img: S.P.img } : {};
+  S.P = Object.assign({ tab: 'sched', f: { pkg: '', st: '', q: '', from: '', to: '', alerts: false }, d: { from: Calc.fmt(new Date(td.getFullYear(), td.getMonth(), 1)), to: Calc.todayStr(), pkg: '' }, day: Calc.todayStr(), img: {} }, keep, { loaded: false, loading: true, err: null });
+  if (S.view === 'pours') renderPours();
+  try {
+    const r = S.demo ? pourDemo() : await pApi({ fn: 'pourInit' });
+    Object.assign(S.P, { lists: r.lists, engs: r.engineers || [], pours: r.pours || [], photos: r.photos || [], cubes: r.cubes || [], sheetUrl: r.sheetUrl || '', loaded: true });
+    PU.index();
+    S.lastUpdated = new Date(); renderLastUpd();
+  } catch (e) {
+    if (e && e.handled) return;
+    S.P.err = errMsg(e);
+  } finally { S.P.loading = false; }
+  if (S.view === 'pours') renderPours();
+}
+
+/* ---------- page ---------- */
+function renderPours() {
+  destroyCharts();
+  const m = $('#main');
+  if (!S.P || (!S.P.loaded && !S.P.err)) {
+    m.innerHTML = `<div class="page-title"><h2>${t('pTitle')}</h2><div class="sub">${t('pLoading')}</div></div>` + skelKpis(3) + skelRows(4);
+    if (!S.P) loadPours();
+    return;
+  }
+  if (!S.P.loaded) {
+    m.innerHTML = `<div class="card state" role="alert"><div class="ico">⚠️</div><h3>${t('loadFail')}</h3><p>${esc(S.P.err)}</p><button class="btn" type="button" data-preload="1">${t('retry')}</button></div>`;
+    return;
+  }
+  const P = S.P, td = Calc.todayStr(), plannedNext = P.pours.filter(p => p.status === 'Planned' && p.planDate >= td).length;
+  const doneToday = P.pours.filter(p => pDone(p) && p.pourDate === td);
+  const tabs = [['sched', 'pSched'], ['log', 'pLog'], ['dash', 'pDash'], ['day', 'pDay']];
+  m.innerHTML = `<div class="page-title"><div><h2>${t('pTitle')}</h2><div class="sub">${S.demo ? 'DEMO · ' : ''}${plannedNext} ${t('Planned')} · ${doneToday.length} ${t('pDoneToday')} (${pFmtN(doneToday.reduce((a, p) => a + (pNum(p.actualQty) || 0), 0))} ${t('m3')})</div></div>
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+      ${P.sheetUrl ? `<a class="btn sec" href="${esc(P.sheetUrl)}" target="_blank" rel="noopener">${t('pSheet')}</a>` : ''}
+      ${S.role !== 'engineer' ? `<button class="btn navy" type="button" data-pplan="">${t('pPlanNew')}</button>` : ''}
+      <button class="btn" type="button" data-pnew="1">${t('pNew')}</button></div></div>
+    <div class="psubs no-print" role="tablist">${tabs.map(([k, l]) => `<button type="button" class="chip" role="tab" data-ptab="${k}" aria-pressed="${P.tab === k}">${t(l)}</button>`).join('')}</div>
+    <div id="pBody">${PV[P.tab]()}</div>`;
+  PV['b_' + P.tab] && PV['b_' + P.tab]();
+}
+
+const pkgSel = (id, val, all) => `<select class="input" id="${id}">${optionList(S.P.lists.packages.map(p => p.code), val, all === false ? undefined : t('all'))}</select>`;
+function pCard(p) {
+  const done = pDone(p), canDo = p.status === 'Planned' || (done && PU.canEdit(p));
+  return `<div class="pcard ${PU.level(p)}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+      <div style="min-width:0"><h4>${esc(p.element)}${p.floor ? ' · ' + esc(p.floor) : ''}</h4><div class="bld">${esc(p.building)}${p.location ? ' · ' + esc(p.location) : ''}</div></div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${PU.st(p.status)}${p.planned === 'No' ? `<span class="badge b-grey">${t('pUnplanned')}</span>` : ''}</div></div>
+    <div class="pmeta"><span>📅 <b class="ltr">${esc(PU.date(p) || '—')}</b></span>${p.type ? `<span>🧪 <b>${esc(p.type)}</b>${p.fcu ? ' · ' + esc(p.fcu) : ''}</span>` : ''}
+      <span>📐 <b>${done ? pFmtN(p.actualQty) : pFmtN(p.designQty)}</b> ${t('m3')}</span>${p.engineer ? `<span>👷 ${esc(p.engineer)}</span>` : ''}${p.photos ? `<span>📷 ${p.photos}</span>` : ''}<span class="mono">${esc(p.id)}</span></div>
+    ${PU.chips(p)}
+    <div class="pacts"><button class="btn sec sm" type="button" data-popen="${esc(p.id)}">${t('pOpen')}</button>
+      ${p.status === 'Planned' ? `<button class="btn sm" type="button" data-pdo="${esc(p.id)}">${t('pDo')}</button>` : (canDo && done ? `<button class="btn sec sm" type="button" data-pdo="${esc(p.id)}">${t('pEdit')}</button>` : '')}
+      ${p.status === 'Planned' && S.role !== 'engineer' ? `<button class="btn sec sm" type="button" data-pplan="${esc(p.id)}">${t('pEditPlan')}</button>` : ''}</div></div>`;
+}
+
+const PV = {
+  sched() {
+    const td = Calc.todayStr(), ps = S.P.pours.filter(PU.inPkg), pl = ps.filter(p => p.status === 'Planned');
+    const sec = (title, list) => `<div class="psec"><h3>${title} <span class="cnt">${list.length}</span></h3>${list.length ? `<div class="pcards">${list.map(pCard).join('')}</div>` : `<div class="empty">${t('pNone')}</div>`}</div>`;
+    const by = (a, b) => (a.planDate || '').localeCompare(b.planDate || '');
+    return `<div class="toolbar card no-print"><div class="field" style="max-width:320px"><label for="pfPkg">${t('pkg')}</label>${pkgSel('pfPkg', S.P.f.pkg)}</div></div>` +
+      (pl.some(p => p.planDate < td) ? sec('⏰ ' + t('pOverdue'), pl.filter(p => p.planDate < td).sort(by)) : '') +
+      sec('📍 ' + t('pToday'), pl.filter(p => p.planDate === td)) +
+      sec('✅ ' + t('pDoneToday'), ps.filter(p => pDone(p) && p.pourDate === td)) +
+      sec('🗓 ' + t('pNext'), pl.filter(p => p.planDate > td).sort(by).slice(0, 60));
+  },
+  b_sched() { $('#pfPkg').addEventListener('change', e => { S.P.f.pkg = e.target.value; renderPours(); }); },
+
+  logList() {
+    const f = S.P.f, q = f.q.trim().toLowerCase();
+    return S.P.pours.filter(p => (!f.pkg || p.pkg === f.pkg) && (!f.st || p.status === f.st)
+      && (!f.from || (PU.date(p) || '') >= f.from) && (!f.to || (PU.date(p) || '') <= f.to)
+      && (!f.alerts || PU.alerts(p).some(a => a.lvl === 'red'))
+      && (!q || [p.id, p.building, p.element, p.floor, p.location, p.releaseNo, p.engineer, p.notes, p.issues].join(' ').toLowerCase().includes(q)))
+      .sort((a, b) => (PU.date(b) || '').localeCompare(PU.date(a) || '') || b.id.localeCompare(a.id));
+  },
+  log() {
+    const f = S.P.f, list = PV.logList();
+    return `<div class="toolbar card no-print">
+      <div class="field"><label for="pfPkg">${t('pkg')}</label>${pkgSel('pfPkg', f.pkg)}</div>
+      <div class="field"><label for="pfSt">${t('status')}</label><select class="input" id="pfSt"><option value="">${t('pAllSt')}</option>${P_ST.map(s => `<option value="${s}" ${f.st === s ? 'selected' : ''}>${t(s)}</option>`).join('')}</select></div>
+      <div class="field"><label for="pfFrom">${t('from')}</label><input class="input ltr" id="pfFrom" type="date" value="${esc(f.from)}"></div>
+      <div class="field"><label for="pfTo">${t('to')}</label><input class="input ltr" id="pfTo" type="date" value="${esc(f.to)}"></div>
+      <div class="field wide"><label for="pfQ">${t('search')}</label><input class="input" id="pfQ" type="search" value="${esc(f.q)}" autocomplete="off"></div>
+      <label class="chip" style="display:flex;align-items:center;gap:6px;align-self:flex-end"><input type="checkbox" id="pfAl" ${f.alerts ? 'checked' : ''}> ${t('pFilterAlerts')}</label>
+      <button class="btn sec" type="button" id="pCsv" style="align-self:flex-end">⬇ CSV</button></div>
+      <p class="count-line">${list.length} · ${pFmtN(list.filter(pDone).reduce((a, p) => a + (pNum(p.actualQty) || 0), 0))} ${t('m3')}</p>
+      ${list.length ? `<div class="tbl-wrap cards"><table class="rtable cards"><thead><tr><th>${t('pourDate')}</th><th>${t('elem')}</th><th class="num">${t('m3')}</th><th>${t('relNo')}</th><th>${t('issues')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>
+      ${list.slice(0, 400).map(p => `<tr><td data-label="${t('pourDate')}"><b class="ltr" style="white-space:nowrap">${esc(PU.date(p) || '—')}</b><div class="mono">${esc(p.id)}</div></td>
+        <td class="full" data-label="${t('elem')}"><b>${esc(p.element)}${p.floor ? ' · ' + esc(p.floor) : ''}</b><div class="tiny">${esc(p.building)}</div></td>
+        <td class="num" data-label="${t('m3')}">${pDone(p) ? pFmtN(p.actualQty) : pFmtN(p.designQty)}${pNum(p.designQty) && pDone(p) ? `<div class="tiny">/ ${pFmtN(p.designQty)}</div>` : ''}</td>
+        <td data-label="${t('relNo')}">${p.releaseNo ? `<span class="ltr">${esc(p.releaseNo)}</span>` : (pDone(p) ? `<span class="badge b-out">${t('noRelShort')}</span>` : '—')}</td>
+        <td class="full" data-label="${t('issues')}">${(() => { const A = PU.alerts(p).filter(a => a.k !== 'aNoRel' && a.k !== 'aWaitRel'); return A.length ? `<div class="achips">${A.map(a => `<span class="achip ${a.lvl}">${esc(t(a.k, { v: a.v }))}</span>`).join('')}</div>` : '—'; })()}</td>
+        <td data-label="${t('status')}">${PU.st(p.status)}</td>
+        <td class="act"><button class="btn sec sm" type="button" data-popen="${esc(p.id)}">🔎</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="card state">${t('noData')}</div>`}`;
+  },
+  b_log() {
+    const f = S.P.f, re = () => { renderPours(); };
+    [['pfPkg', 'pkg'], ['pfSt', 'st'], ['pfFrom', 'from'], ['pfTo', 'to']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { f[k] = e.target.value; re(); }));
+    $('#pfAl').addEventListener('change', e => { f.alerts = e.target.checked; re(); });
+    $('#pfQ').addEventListener('input', e => { f.q = e.target.value; clearTimeout(S.P.qt); S.P.qt = setTimeout(() => { re(); const i = $('#pfQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 350); });
+    $('#pCsv').addEventListener('click', () => pourCsv(PV.logList()));
+  },
+
+  dash() {
+    const d = S.P.d, inR = x => x && x >= d.from && x <= d.to, all = S.P.pours.filter(p => !d.pkg || p.pkg === d.pkg);
+    const done = all.filter(p => pDone(p) && inR(p.pourDate)), plan = all.filter(p => p.planned === 'Yes' && p.status !== 'Cancelled' && inR(p.planDate));
+    const m3 = done.reduce((a, p) => a + (pNum(p.actualQty) || 0), 0), noRel = done.filter(p => !p.releaseNo).length;
+    const red = done.filter(p => PU.alerts(p).some(a => a.lvl === 'red')), trucks = done.reduce((a, p) => a + (pNum(p.trucks) || 0), 0), rej = done.reduce((a, p) => a + (pNum(p.rejected) || 0), 0);
+    const cb = done.map(PU.cube), pass = cb.filter(c => c.st === 'pass').length, failN = cb.filter(c => c.st === 'fail').length;
+    const pkgs = [...new Set(done.map(p => p.pkg).concat(plan.map(p => p.pkg)))].sort();
+    const byPkg = pkgs.map(k => { const l = done.filter(p => p.pkg === k), pl = plan.filter(p => p.pkg === k); return { k, n: l.length, des: l.reduce((a, p) => a + (pNum(p.designQty) || 0), 0), act: l.reduce((a, p) => a + (pNum(p.actualQty) || 0), 0), noRel: l.filter(p => !p.releaseNo).length, pl: pl.length, plDone: pl.filter(pDone).length }; });
+    const engs = {}; done.forEach(p => { const e = engs[p.engineer || '—'] || (engs[p.engineer || '—'] = { n: 0, m3: 0, red: 0 }); e.n++; e.m3 += pNum(p.actualQty) || 0; if (PU.alerts(p).some(a => a.lvl === 'red')) e.red++; });
+    return `<div class="toolbar card no-print">
+      <div class="field"><label for="pdFrom">${t('from')}</label><input class="input ltr" id="pdFrom" type="date" value="${esc(d.from)}"></div>
+      <div class="field"><label for="pdTo">${t('to')}</label><input class="input ltr" id="pdTo" type="date" value="${esc(d.to)}"></div>
+      <div class="field"><label for="pdPkg">${t('pkg')}</label>${pkgSel('pdPkg', d.pkg)}</div></div>
+    <div class="kpis">
+      <div class="kpi big"><div class="lbl">${t('kM3')}</div><div class="val">${pFmtN(m3)}</div><div class="hint">${done.length} ${t('kPours')}</div></div>
+      <div class="kpi green"><div class="lbl">${t('kPlanDone')}</div><div class="val">${plan.length ? pc(plan.filter(pDone).length / plan.length * 100) : '—'}</div><div class="hint">${plan.filter(pDone).length} / ${plan.length}</div></div>
+      <div class="kpi ${noRel ? 'red' : 'green'}"><div class="lbl">${t('kNoRel')}</div><div class="val">${noRel}</div><div class="hint">${done.length ? pc(noRel / done.length * 100) : ''}</div></div>
+      <div class="kpi ${red.length ? 'red' : 'green'}"><div class="lbl">${t('kAlerts')}</div><div class="val">${red.length}</div></div>
+      <div class="kpi ${rej ? 'amber' : 'green'}"><div class="lbl">${t('kRej')}</div><div class="val">${rej}</div><div class="hint">${trucks ? pc(rej / trucks * 100) + ' / ' + trucks + ' ' + t('trucks') : ''}</div></div>
+      <div class="kpi ${failN ? 'red' : 'green'}"><div class="lbl">${t('kCubes')}</div><div class="val">${pass}✓ ${failN ? '· ' + failN + '✗' : ''}</div><div class="hint">${cb.filter(c => c.st === 'pending').length} ${t('cPend')}</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>${t('chWeek')}</h3><div class="chart-box" style="height:280px"><canvas id="pcW"></canvas></div></div>
+      <div class="card"><h3>${t('chIss')}</h3><div class="chart-box" style="height:280px"><canvas id="pcI"></canvas></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div><h3 style="margin:6px 0 10px;color:var(--navy)">${t('tByPkg')}</h3>${byPkg.length ? `<div class="tbl-wrap scroll-x"><table class="rtable"><thead><tr><th>${t('pkg')}</th><th class="num">${t('kPours')}</th><th class="num">${t('dQty')}</th><th class="num">${t('aQty')}</th><th class="num">${t('diffPct')}</th><th class="num">${t('kNoRel')}</th><th class="num">${t('kPlanDone')}</th></tr></thead><tbody>
+        ${byPkg.map(r => `<tr><td><b>${esc(r.k)}</b></td><td class="num">${r.n}</td><td class="num">${pFmtN(r.des)}</td><td class="num">${pFmtN(r.act)}</td><td class="num">${r.des ? pc((r.act - r.des) / r.des * 100) : '—'}</td><td class="num">${r.noRel ? `<span class="badge b-out">${r.noRel}</span>` : 0}</td><td class="num">${r.pl ? r.plDone + '/' + r.pl : '—'}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card state">${t('noData')}</div>`}</div>
+      <div><h3 style="margin:6px 0 10px;color:var(--navy)">${t('tByEng')}</h3>${Object.keys(engs).length ? `<div class="tbl-wrap scroll-x"><table class="rtable"><thead><tr><th>${t('supEng')}</th><th class="num">${t('kPours')}</th><th class="num">${t('m3')}</th><th class="num">${t('kAlerts')}</th></tr></thead><tbody>
+        ${Object.entries(engs).sort((a, b) => b[1].m3 - a[1].m3).map(([k, e]) => `<tr><td>${esc(k)}</td><td class="num">${e.n}</td><td class="num">${pFmtN(e.m3)}</td><td class="num">${e.red ? `<span class="badge b-out">${e.red}</span>` : 0}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card state">${t('noData')}</div>`}</div>
+    </div>
+    <h3 style="margin:18px 0 10px;color:var(--navy)">🚨 ${t('tRedList')}</h3>
+    ${red.length ? `<div class="pcards">${red.sort((a, b) => b.pourDate.localeCompare(a.pourDate)).slice(0, 9).map(pCard).join('')}</div>` : `<div class="card state">${t('aNone')}</div>`}`;
+  },
+  b_dash() {
+    const d = S.P.d;
+    [['pdFrom', 'from'], ['pdTo', 'to'], ['pdPkg', 'pkg']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { d[k] = e.target.value; renderPours(); }));
+    const inR = x => x && x >= d.from && x <= d.to, done = S.P.pours.filter(p => pDone(p) && inR(p.pourDate) && (!d.pkg || p.pkg === d.pkg));
+    const wk = p => Calc.fmt(weekStart(Calc.parse(p.pourDate))), weeks = [...new Set(done.map(wk))].sort().slice(-16), pk = [...new Set(done.map(p => p.pkg))].sort();
+    const pal = [C.navy, C.orange, C.green, C.sky, C.violet, C.amber, C.steel, C.red];
+    mkChart('pcW', { type: 'bar', data: { labels: weeks.map(w => w.slice(5)), datasets: pk.map((k, i) => ({ label: k, data: weeks.map(w => Math.round(done.filter(p => p.pkg === k && wk(p) === w).reduce((a, p) => a + (pNum(p.actualQty) || 0), 0))), backgroundColor: pal[i % pal.length], borderRadius: 4 })) },
+      options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
+    const cnt = {}; done.forEach(p => String(p.issues || '').split(';').map(x => x.trim()).filter(Boolean).forEach(x => { cnt[x] = (cnt[x] || 0) + 1; }));
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (!top.length) { const el = $('#pcI'); if (el) el.parentElement.innerHTML = `<div class="state">${t('aNone')}</div>`; return; }
+    mkChart('pcI', { type: 'bar', data: { labels: top.map(x => PU.issLabel(x[0])), datasets: [{ label: t('issues'), data: top.map(x => x[1]), backgroundColor: C.red, borderRadius: 4 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
+  },
+
+  day() {
+    const day = S.P.day, pk = S.P.f.pkg, list = S.P.pours.filter(p => pDone(p) && p.pourDate === day && (!pk || p.pkg === pk)).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    const notReg = S.P.pours.filter(p => p.status === 'Planned' && p.planDate === day && (!pk || p.pkg === pk));
+    const m3 = list.reduce((a, p) => a + (pNum(p.actualQty) || 0), 0), trucks = list.reduce((a, p) => a + (pNum(p.trucks) || 0), 0), rej = list.reduce((a, p) => a + (pNum(p.rejected) || 0), 0);
+    const nPh = list.reduce((a, p) => a + (S.P.phBy[p.id] || []).length, 0);
+    const row = (l, v) => v === '' || v === null || v === undefined ? '' : `<div><span>${esc(l)}</span>${v}</div>`;
+    return `<div class="toolbar card no-print">
+      <div class="field"><label for="prDay">${t('rDate')}</label><input class="input ltr" id="prDay" type="date" value="${esc(day)}"></div>
+      <div class="field"><label for="pfPkg">${t('pkg')}</label>${pkgSel('pfPkg', pk)}</div>
+      ${nPh ? `<button class="btn sec" type="button" id="prPh" style="align-self:flex-end">${t('rLoadPh')} (${nPh})</button>` : ''}
+      <button class="btn navy" type="button" data-action="print" style="align-self:flex-end">🖨 ${t('print')}</button></div>
+    <div class="card report">
+      <div class="rep-head"><div><h2>${t('rTitle')}</h2><div class="tiny">NOOR PROJECT · SCG${pk ? ' · ' + esc(pk) : ''}</div></div><div style="text-align:end"><b class="ltr">${esc(day)}</b><div class="tiny">${esc(new Date().toLocaleString(LANG === 'ar' ? 'ar-EG' : 'en-GB'))}</div></div></div>
+      <div class="kpis"><div class="kpi"><div class="lbl">${t('kPours')}</div><div class="val">${list.length}</div></div><div class="kpi"><div class="lbl">${t('kM3')}</div><div class="val">${pFmtN(m3)}</div></div>
+        <div class="kpi"><div class="lbl">${t('trucks')}</div><div class="val">${trucks}</div><div class="hint">${rej ? rej + ' ' + t('rejected') : ''}</div></div>
+        <div class="kpi ${list.filter(p => !p.releaseNo).length ? 'red' : 'green'}"><div class="lbl">${t('kNoRel')}</div><div class="val">${list.filter(p => !p.releaseNo).length}</div></div></div>
+      ${list.length ? list.map(p => `<div class="rep-pour"><h4>${esc(p.element)}${p.floor ? ' · ' + esc(p.floor) : ''} <span class="mono">${esc(p.id)}</span></h4>
+        <div class="tiny" style="margin-bottom:6px">${esc(p.building)}${p.location ? ' · ' + esc(p.location) : ''}</div>
+        <div class="detail-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          ${row(t('relNo'), p.releaseNo ? `<b class="ltr">${esc(p.releaseNo)}</b>` : `<span class="badge b-out">${t('noRelShort')}</span>`)}${row(t('ctype'), esc(p.type + (p.fcu ? ' · fcu ' + p.fcu : '')))}
+          ${row(t('aQty'), `<b>${pFmtN(p.actualQty)}</b>${pNum(p.designQty) ? ' / ' + pFmtN(p.designQty) : ''}`)}${row(t('tStart') + ' – ' + t('tEnd'), `<span class="ltr">${esc(p.start || '—')} – ${esc(p.end || '—')}</span>`)}
+          ${row(t('plant'), esc(p.plant))}${row(t('method'), esc(PU.methLabel(p.method)))}${row(t('trucks'), esc(p.trucks) + (pNum(p.rejected) ? ` (${esc(p.rejected)} ✗)` : ''))}${row(t('maxGap'), esc(p.maxGap))}
+          ${row(t('slump'), esc(p.slump))}${row(t('cTemp'), esc(p.concTemp))}${row(t('cubesN'), esc(p.cubes) + (p.sampleNo ? ' · ' + esc(p.sampleNo) : ''))}${row(t('supEng'), esc(p.engineer))}
+          ${p.issues ? `<div class="span2" style="grid-column:1/-1"><span>${t('issues')}</span>${esc(String(p.issues).split(';').map(x => PU.issLabel(x.trim())).join(' · '))}</div>` : ''}
+          ${p.notes ? `<div style="grid-column:1/-1"><span>${t('notes')}</span>${esc(p.notes)}</div>` : ''}</div>
+        ${PU.chips(p, true)}
+        ${(S.P.phBy[p.id] || []).length ? `<div class="phgrid">${S.P.phBy[p.id].map(x => `<div class="ph" data-phslot="${esc(x.id)}">${S.P.img[x.id] ? `<img src="${S.P.img[x.id]}" alt="">` : '📷'}<span class="tag">${t(x.stage)}</span></div>`).join('')}</div>` : ''}</div>`).join('')
+        : `<div class="state">${t('rNoPours')}</div>`}
+      ${notReg.length ? `<h3 style="margin-top:14px">⏰ ${t('rPlannedNot')} (${notReg.length})</h3><ul>${notReg.map(p => `<li>${esc(p.element)} — ${esc(p.building)}${p.releaseNo ? '' : ' · ' + t('noRelShort')}</li>`).join('')}</ul>` : ''}
+    </div>`;
+  },
+  b_day() {
+    $('#prDay').addEventListener('change', e => { if (e.target.value) { S.P.day = e.target.value; renderPours(); } });
+    $('#pfPkg').addEventListener('change', e => { S.P.f.pkg = e.target.value; renderPours(); });
+    const b = $('#prPh'); if (b) b.addEventListener('click', async () => {
+      const ids = $$('[data-phslot]').map(x => x.dataset.phslot); b.disabled = true;
+      let i = 0; for (const id of ids) { b.textContent = t('pLoadPh') + ' ' + (++i) + '/' + ids.length; await pImg(id).catch(() => null); fillSlots(id); }
+      b.textContent = t('pDone');
+    });
+  }
+};
+
+/* ---------- photos ---------- */
+async function pImg(id) {
+  if (S.P.img[id]) return S.P.img[id];
+  if (S.demo) { S.P.img[id] = demoPhoto(id); return S.P.img[id]; }
+  const r = await pApi({ fn: 'photo', id });
+  S.P.img[id] = 'data:' + (r.mime || 'image/jpeg') + ';base64,' + r.data;
+  return S.P.img[id];
+}
+function fillSlots(id) { $$(`[data-phslot="${CSS.escape(id)}"]`).forEach(el => { if (S.P.img[id] && !el.querySelector('img')) el.insertAdjacentHTML('afterbegin', `<img src="${S.P.img[id]}" alt="">`); }); }
+function lightbox(src) {
+  const d = document.createElement('div'); d.className = 'lightbox'; d.innerHTML = `<img src="${src}" alt="">`;
+  d.addEventListener('click', () => d.remove()); document.body.appendChild(d);
+}
+/** resize to ≤1600 px, burn a date/info stamp, JPEG ≤ ~450 KB → base64 (no prefix) */
+async function shrinkPhoto(file, stamp) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image')); i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0, w, h);
+    if (stamp) {
+      const fs = Math.max(14, Math.round(w / 45)); g.font = `700 ${fs}px Inter, Cairo, sans-serif`;
+      const pad = Math.round(fs * .5), lines = stamp.split('\n'), bh = lines.length * fs * 1.3 + pad * 2;
+      g.fillStyle = 'rgba(11,31,58,.72)'; g.fillRect(0, h - bh, w, bh); g.fillStyle = '#fff'; g.textBaseline = 'top'; g.direction = 'ltr';
+      lines.forEach((l, i) => g.fillText(l, pad, h - bh + pad + i * fs * 1.3));
+    }
+    let q = 0.78, data;
+    do { data = cv.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 620000 && q > 0.3);
+    return data.split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}
+async function uploadPhotos(p, items, by, onStep) {
+  let failed = 0, i = 0;
+  for (const it of items) {
+    onStep && onStep(++i, items.length);
+    try {
+      const stamp = `${p.id} · ${p.pkg} · ${p.element}${p.floor ? ' · ' + p.floor : ''}\n${new Date().toLocaleString('en-GB')}${by ? ' · ' + by : ''}`;
+      const data = await shrinkPhoto(it.file, stamp);
+      if (S.demo) { const id = 'PH-D' + Date.now() + i; S.P.photos.push({ id, pourId: p.id, stage: it.stage }); S.P.img[id] = 'data:image/jpeg;base64,' + data; continue; }
+      const r = await pApi({ fn: 'uploadPhoto', id: p.id, stage: it.stage, data, by });
+      S.P.photos.push(r.photo); S.P.img[r.photo.id] = 'data:image/jpeg;base64,' + data;
+    } catch (e) { if (e && e.handled) throw e; failed++; }
+  }
+  PU.index();
+  return failed;
+}
+function photoPicker(maxLeft) {
+  return `<div class="pupl">${P_STAGES.map(s => `<label class="btn sec" for="pf_${s}">${t('ph' + s[0].toUpperCase() + s.slice(1))}</label><input type="file" id="pf_${s}" data-stage="${s}" accept="image/*" capture="environment" multiple>`).join('')}</div>
+    <div class="phgrid" id="pPrev"></div><div class="fhint">${t('phHint', { n: maxLeft })}</div>`;
+}
+function bindPicker(state, maxLeft) {
+  const draw = () => {
+    $('#pPrev').innerHTML = state.items.map((it, k) => `<div class="ph"><img src="${it.url}" alt=""><span class="tag">${t(it.stage)}</span><button class="del" type="button" data-rm="${k}" aria-label="remove">✕</button></div>`).join('');
+    $$('#pPrev [data-rm]').forEach(b => b.addEventListener('click', () => { const it = state.items.splice(+b.dataset.rm, 1)[0]; URL.revokeObjectURL(it.url); draw(); }));
+  };
+  $$('.pupl input[type=file]').forEach(inp => inp.addEventListener('change', () => {
+    [...inp.files].forEach(f => { if (state.items.length < maxLeft && /^image\//.test(f.type)) state.items.push({ file: f, stage: inp.dataset.stage, url: URL.createObjectURL(f) }); });
+    if ([...inp.files].length && state.items.length >= maxLeft) toast(t('phHint', { n: maxLeft }), 'warn');
+    inp.value = ''; draw();
+  }));
+}
+
+/* ---------- create / edit ---------- */
+function pourForm(id, mode) {
+  const P = S.P, cur = id ? P.pours.find(p => p.id === id) : null, plan = mode === 'plan';
+  const v = Object.assign({ pkg: P.f.pkg || '', building: '', element: '', floor: '', location: '', type: '', fcu: '', releaseNo: '', releaseDate: '', planDate: Calc.todayStr(), pourDate: Calc.todayStr(),
+    designQty: '', actualQty: '', plant: '', method: '', trucks: '', rejected: '', tickets: '', start: '', end: '', maxGap: '', slump: '', concTemp: '', airTemp: '', cubes: '', sampleNo: '', issues: '', notes: '',
+    engineer: store.get('wir_pour_me') || '' }, cur || {});
+  if (cur && cur.status === 'Planned' && !plan) { v.pourDate = Calc.todayStr(); v.actualQty = v.actualQty || ''; if (!cur.engineer) v.engineer = store.get('wir_pour_me') || ''; }
+  const L2 = P.lists, sel = new Set(String(v.issues || '').split(';').map(x => x.trim()).filter(Boolean));
+  const fld = (fid, label, html, cls = '', req) => `<div class="field ${cls}"><label for="${fid}" class="${req ? 'req' : ''}">${label}</label>${html}</div>`;
+  const inp = (fid, val, type = 'text', attrs = '') => `<input class="input ${type === 'number' || type === 'date' || type === 'time' ? 'ltr' : ''}" id="${fid}" type="${type}" value="${esc(val)}" ${attrs}>`;
+  const dl = (fid, list) => `<datalist id="${fid}">${list.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+  const bOpts = pk => `<option value="">${t('choose')}</option>` + L2.buildings.filter(b => b.pkg === pk).map(b => `<option value="${esc(b.label)}" ${b.label === v.building ? 'selected' : ''}>${esc(PU.shortBld(b.label))}</option>`).join('');
+  const nPh = cur ? (P.phBy[cur.id] || []).length : 0, maxLeft = Math.max(0, P.cfg.maxPhotos - nPh);
+  const body = `<div class="fgrid">
+    <div class="fsec">🏗 ${t('pSecId')}<small class="mono">${cur ? esc(cur.id) : ''}</small></div>
+    ${fld('fPkg', t('pkg'), pkgSel('fPkg', v.pkg, false).replace('<select class="input" id="fPkg">', `<select class="input" id="fPkg"><option value="">${t('choose')}</option>`), '', 1)}
+    ${fld('fBld', t('bld'), `<select class="input" id="fBld">${bOpts(v.pkg)}</select>`, 'span2', 1)}
+    ${fld('fEl', t('elem'), inp('fEl', v.element, 'text', 'list="dlEl" maxlength="120" autocomplete="off"') + dl('dlEl', L2.elements), '', 1)}
+    ${fld('fFl', t('level'), inp('fFl', v.floor, 'text', 'list="dlFl" maxlength="80" autocomplete="off"') + dl('dlFl', L2.floors))}
+    ${fld('fLoc', t('loc'), inp('fLoc', v.location, 'text', 'maxlength="160"'), 'mfull')}
+    ${fld('fTy', t('ctype'), `<select class="input" id="fTy"><option value="">—</option>${L2.types.map(x => `<option value="${esc(x.type)}" data-fcu="${esc(x.fcu)}" ${x.type === v.type ? 'selected' : ''}>${esc(x.type)}${x.fcu ? ' · fcu ' + esc(x.fcu) : ''}</option>`).join('')}</select>`)}
+    ${fld('fFcu', t('fcu'), inp('fFcu', v.fcu, 'number', 'min="0" max="100" step="0.5" inputmode="decimal"'))}
+    ${fld('fDq', t('dQty'), inp('fDq', v.designQty, 'number', 'min="0" step="0.5" inputmode="decimal"'))}
+    <div class="fsec">📝 ${t('pSecRel')}</div>
+    ${fld('fRel', t('relNo'), inp('fRel', v.releaseNo, 'text', 'maxlength="60" autocomplete="off"'))}
+    ${fld('fRelD', t('relDate'), inp('fRelD', v.releaseDate, 'date'))}
+    ${plan ? fld('fPd', t('planDate'), inp('fPd', v.planDate, 'date'), '', 1) : fld('fDate', t('pourDate'), inp('fDate', v.pourDate, 'date', `max="${Calc.todayStr()}"`), '', 1)}
+    ${fld('fEng', t('supEng'), `<select class="input" id="fEng"><option value="">${t('choose')}</option>${optionList(P.engs, v.engineer)}</select>`, plan ? 'span3' : 'span3', !plan)}
+    ${plan ? '' : `
+    <div class="fsec">🚚 ${t('pSecConc')}</div>
+    ${fld('fAq', t('aQty'), inp('fAq', v.actualQty, 'number', 'min="0" step="0.5" inputmode="decimal"'), '', 1)}
+    ${fld('fPl', t('plant'), inp('fPl', v.plant, 'text', 'list="dlPl" maxlength="80" autocomplete="off"') + dl('dlPl', L2.plants))}
+    ${fld('fMe', t('method'), `<select class="input" id="fMe"><option value="">—</option>${L2.methods.map(m => `<option value="${esc(m.v)}" ${m.v === v.method ? 'selected' : ''}>${esc(PU.methLabel(m.v))}</option>`).join('')}</select>`)}
+    ${fld('fTr', t('trucks'), inp('fTr', v.trucks, 'number', 'min="0" step="1" inputmode="numeric"'))}
+    ${fld('fRj', t('rejected'), inp('fRj', v.rejected, 'number', 'min="0" step="1" inputmode="numeric"'))}
+    ${fld('fGap', t('maxGap'), inp('fGap', v.maxGap, 'number', 'min="0" step="1" inputmode="numeric"'), 'mfull')}
+    ${fld('fSt', t('tStart'), inp('fSt', v.start, 'time'))}${fld('fEn', t('tEnd'), inp('fEn', v.end, 'time'))}
+    ${fld('fTk', t('tickets'), inp('fTk', v.tickets, 'text', 'maxlength="500"'), 'mfull')}
+    <div class="fsec">🧪 ${t('pSecQc')}</div>
+    ${fld('fSl', t('slump'), inp('fSl', v.slump, 'number', 'min="0" step="5" inputmode="numeric"'))}
+    ${fld('fCt', t('cTemp'), inp('fCt', v.concTemp, 'number', 'min="0" step="0.5" inputmode="decimal"'))}
+    ${fld('fAt', t('aTemp'), inp('fAt', v.airTemp, 'number', 'min="0" step="0.5" inputmode="decimal"'))}
+    ${fld('fCu', t('cubesN'), inp('fCu', v.cubes, 'number', 'min="0" step="1" inputmode="numeric"'))}
+    ${fld('fSn', t('sample'), inp('fSn', v.sampleNo, 'text', 'maxlength="60"'), 'span2')}
+    <div class="fsec">⚠️ ${t('pSecIss')}</div>
+    <div class="ichips span3">${L2.issues.map(i => `<button type="button" class="chip" data-iss="${esc(i.v)}" aria-pressed="${sel.has(i.v)}">${esc(PU.issLabel(i.v))}</button>`).join('')}</div>
+    ${fld('fNo', t('notes'), `<textarea class="input" id="fNo" maxlength="1500" rows="3">${esc(v.notes)}</textarea>`, 'span3')}
+    <div class="fsec">📷 ${t('pSecPh')}<small>${nPh ? nPh + ' ✓' : ''}</small></div>
+    <div class="span3">${maxLeft ? photoPicker(maxLeft) : `<div class="fhint">${t('phHint', { n: P.cfg.maxPhotos })}</div>`}</div>`}
+    <div class="prev-alerts" id="fAl"></div>
+    <div class="login-msg span3" id="fMsg" role="alert"></div></div>`;
+  openModal((plan ? t('pPlanNew') : t('pNew')).replace(/^[＋📅]\s*/, '') + (cur ? ' · ' + cur.id : ''), body,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="fSave">${t('pSave')}</button>`);
+  $('.modal').classList.add('wide');
+  const state = { items: [] };
+  if (!plan && maxLeft) bindPicker(state, maxLeft);
+  $('#fPkg').addEventListener('change', e => { $('#fBld').innerHTML = bOpts(e.target.value); live(); });
+  $('#fTy').addEventListener('change', e => { const o = e.target.selectedOptions[0]; if (o && o.dataset.fcu) $('#fFcu').value = o.dataset.fcu; });
+  $$('[data-iss]').forEach(b => b.addEventListener('click', () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); live(); }));
+  const val = id2 => { const el = $('#' + id2); return el ? el.value.trim() : ''; };
+  const read = () => {
+    const o = { pkg: val('fPkg'), building: val('fBld'), element: val('fEl'), floor: val('fFl'), location: val('fLoc'), type: val('fTy'), fcu: val('fFcu'), designQty: val('fDq'),
+      releaseNo: val('fRel'), releaseDate: val('fRelD'), engineer: val('fEng') };
+    if (plan) { o.planDate = val('fPd'); return o; }
+    Object.assign(o, { pourDate: val('fDate'), actualQty: val('fAq'), plant: val('fPl'), method: val('fMe'), trucks: val('fTr'), rejected: val('fRj'), maxGap: val('fGap'), start: val('fSt'), end: val('fEn'),
+      tickets: val('fTk'), slump: val('fSl'), concTemp: val('fCt'), airTemp: val('fAt'), cubes: val('fCu'), sampleNo: val('fSn'), notes: $('#fNo').value.trim(),
+      issues: $$('[data-iss][aria-pressed="true"]').map(b => b.dataset.iss) });
+    return o;
+  };
+  const live = () => {
+    const o = read(), fake = Object.assign({}, cur || {}, o, { id: cur ? cur.id : 'NEW', status: plan ? 'Planned' : 'Poured', photos: nPh + state.items.length, issues: (o.issues || []).join('; ') });
+    $('#fAl').innerHTML = PU.chips(fake, true);
+  };
+  $$('#mBody input, #mBody select, #mBody textarea').forEach(el => el.addEventListener('input', live)); live();
+  $('#fSave').addEventListener('click', async () => {
+    const o = read(), req = plan ? ['pkg', 'building', 'element', 'planDate'] : ['pkg', 'building', 'element', 'pourDate', 'actualQty', 'engineer'];
+    const miss = req.filter(k => !o[k]);
+    if (miss.length) { $('#fMsg').textContent = t('pReqd'); return; }
+    if (o.engineer) store.set('wir_pour_me', o.engineer);
+    const b = $('#fSave'), ov = $('#overlay'); b.disabled = true; b.textContent = t('pSaving'); ov.dataset.locked = '1';
+    try {
+      const body = Object.assign({ fn: 'savePour', id: cur ? cur.id : '', mode: plan ? 'plan' : 'actual' }, o);
+      const res = S.demo ? demoSave(body, cur) : await pApi(body);
+      const rec = res.record, i = P.pours.findIndex(p => p.id === rec.id);
+      if (i < 0) P.pours.push(rec); else P.pours[i] = rec;
+      PU.index();
+      let failed = 0;
+      if (state.items.length) failed = await uploadPhotos(rec, state.items, o.engineer, (k, n) => { b.textContent = t('pUploading', { i: k, n }); });
+      delete ov.dataset.locked; closeModal();
+      toast(plan ? t('pPlanSaved') : t('pSaved'), 'ok');
+      if (failed) toast(t('pPhFail', { n: failed }), 'warn', 6000);
+      if (S.demo) toast(t('pDemoNote'), '', 2500);
+      renderPours();
+    } catch (e) {
+      if (e && e.handled) return;
+      delete ov.dataset.locked; b.disabled = false; b.textContent = t('pSave'); $('#fMsg').textContent = errMsg(e);
+    }
+  });
+}
+
+/* ---------- details ---------- */
+function pourDetail(id) {
+  const P = S.P, p = P.pours.find(x => x.id === id); if (!p) return;
+  const row = (l, v, cls = '') => `<div class="${cls}"><span>${esc(l)}</span>${v === '' || v === null || v === undefined ? '—' : v}</div>`;
+  const cb = PU.cube(p), phs = P.phBy[p.id] || [], canPh = PU.canEdit(p) && phs.length < P.cfg.maxPhotos && pDone(p);
+  const canDelPh = S.role !== 'engineer' || p.status !== 'Reviewed';
+  const cubeHtml = !pDone(p) ? '' : `<h4 style="margin:4px 0 0">🧪 ${t('cubesT')}</h4>` + (cb.list.length ? `<div class="cube-box">${cb.list.map((c, k) => {
+    const e = cb.ev[k]; return `<div class="cb"><b class="mono">${esc(c.id)}</b> · ${t('relNo')} <span class="ltr">${esc(c.permit || '—')}</span><br>
+      7d: <b>${e.m7 ? n1(e.m7) : '—'}</b> · 28d: <b>${e.m28 ? n1(e.m28) : '—'}</b> / fcu ${esc(e.f || '—')}
+      ${e.st === 'pass' ? `<span class="achip green">${t('cPass')}</span>` : e.st === 'fail' ? `<span class="achip red">${t('cFail')}</span>` : `<span class="achip amber">${t('cPend')}</span>`}</div>`; }).join('')}</div>`
+    : `<div class="fhint">${t('cNoLink')}</div>`);
+  const body = `<div style="display:flex;gap:6px;flex-wrap:wrap">${PU.st(p.status)}${p.planned === 'No' ? `<span class="badge b-grey">${t('pUnplanned')}</span>` : ''}</div>
+    ${PU.chips(p, true)}
+    <div class="detail-grid">
+      ${row(t('pkg'), esc(p.pkg))}${row(t('bld'), esc(p.building))}${row(t('elem'), `<b>${esc(p.element)}</b>`)}${row(t('level'), esc(p.floor))}
+      ${row(t('loc'), esc(p.location), 'span2')}${row(t('ctype'), esc(p.type))}${row(t('fcu'), esc(p.fcu))}
+      ${row(t('relNo'), p.releaseNo ? `<b class="ltr">${esc(p.releaseNo)}</b>` : `<span class="badge b-out">${t('noRelShort')}</span>`)}${row(t('relDate'), `<span class="ltr">${esc(p.releaseDate)}</span>`)}
+      ${row(t('planDate'), `<span class="ltr">${esc(p.planDate)}</span>`)}${row(t('pourDate'), `<b class="ltr">${esc(p.pourDate)}</b>`)}
+      ${row(t('dQty'), pFmtN(p.designQty))}${row(t('aQty'), `<b>${pFmtN(p.actualQty)}</b>`)}${row(t('supEng'), esc(p.engineer), 'span2')}
+      ${pDone(p) ? `${row(t('plant'), esc(p.plant))}${row(t('method'), esc(PU.methLabel(p.method)))}${row(t('trucks'), esc(p.trucks))}${row(t('rejected'), esc(p.rejected))}
+      ${row(t('tStart') + ' – ' + t('tEnd'), `<span class="ltr">${esc(p.start || '—')} – ${esc(p.end || '—')}</span>`)}${row(t('maxGap'), esc(p.maxGap))}
+      ${row(t('slump'), esc(p.slump))}${row(t('cTemp'), esc(p.concTemp))}${row(t('aTemp'), esc(p.airTemp))}${row(t('cubesN'), esc(p.cubes))}${row(t('sample'), esc(p.sampleNo))}${row(t('tickets'), esc(p.tickets))}
+      ${row(t('issues'), esc(String(p.issues || '').split(';').map(x => x.trim()).filter(Boolean).map(PU.issLabel).join(' · ')), 'span2')}${row(t('notes'), esc(p.notes), 'span2')}` : ''}
+      ${p.reviewed ? row(t('pReviewedBy'), esc(p.reviewedBy + ' · ' + p.reviewed) + (p.reviewNote ? '<br>' + esc(p.reviewNote) : ''), 'span2') : (p.reviewNote ? row(t('notes'), esc(p.reviewNote), 'span2') : '')}
+      ${row(t('pCreated'), `<span class="ltr tiny">${esc(p.created)}</span>`, 'span2')}
+    </div>
+    ${cubeHtml}
+    ${pDone(p) ? `<h4 style="margin:4px 0 0">📷 ${t('pSecPh')} (${phs.length})</h4>
+    ${phs.length ? `<div class="phgrid">${phs.map(x => `<div class="ph" data-phslot="${esc(x.id)}">${P.img[x.id] ? `<img src="${P.img[x.id]}" alt="">` : '⏳'}<span class="tag">${t(x.stage)}</span>${canDelPh ? `<button class="del" type="button" data-phdel="${esc(x.id)}" aria-label="delete">🗑</button>` : ''}</div>`).join('')}</div>` : `<div class="fhint">${t('pNoPh')}</div>`}
+    ${canPh ? photoPicker(P.cfg.maxPhotos - phs.length) + `<button class="btn sec" type="button" id="dUp" disabled>⬆ ${t('pAddPh')}</button>` : ''}` : ''}
+    <div class="login-msg" id="dMsg" role="alert"></div>`;
+  const B = [];
+  if (p.status === 'Planned') B.push(`<button class="btn" type="button" data-pdo="${esc(p.id)}">${t('pDo')}</button>`);
+  if (pDone(p) && PU.canEdit(p)) B.push(`<button class="btn sec" type="button" data-pdo="${esc(p.id)}">${t('pEdit')}</button>`);
+  if (p.status === 'Planned' && S.role !== 'engineer') B.push(`<button class="btn sec" type="button" data-pplan="${esc(p.id)}">${t('pEditPlan')}</button>`, `<button class="btn sec" type="button" id="dCancel">${t('pCancel')}</button>`);
+  if (p.status === 'Poured' && S.role !== 'engineer') B.push(`<button class="btn navy" type="button" id="dRev">${t('pReview')}</button>`);
+  if (p.status === 'Reviewed' && S.role === 'admin') B.push(`<button class="btn sec" type="button" id="dUnrev">${t('pUnreview')}</button>`);
+  if (S.role === 'admin' && pDone(p) && !cb.list.length && pNum(p.cubes) > 0) B.push(`<button class="btn sec" type="button" id="dCube">${t('mkCube')}</button>`);
+  if (S.role === 'admin') B.push(`<button class="btn sec" type="button" id="dDel" style="color:var(--red)">${t('pDelete')}</button>`);
+  B.push(`<button class="btn sec" type="button" data-close>${t('close')}</button>`);
+  openModal(`${p.id} · ${p.element}`, body, B.join(''));
+  $('.modal').classList.add('wide');
+  // photos load lazily
+  (async () => { for (const x of phs) { try { await pImg(x.id); fillSlots(x.id); } catch (e) { if (e && e.handled) return; } } })();
+  $$('#mBody .ph').forEach(el => el.addEventListener('click', e => { if (e.target.closest('.del')) return; const im = el.querySelector('img'); if (im) lightbox(im.src); }));
+  $$('[data-phdel]').forEach(b => b.addEventListener('click', () => doAct(b, { fn: 'deletePhoto', photoId: b.dataset.phdel }, () => {
+    S.P.photos = S.P.photos.filter(x => x.id !== b.dataset.phdel); PU.index(); return { ok: true }; }, () => pourDetail(p.id))));
+  if (canPh) {
+    const state = { items: [] }; bindPicker(state, P.cfg.maxPhotos - phs.length);
+    const up = $('#dUp'); $$('.pupl input').forEach(i => i.addEventListener('change', () => { up.disabled = !state.items.length; }));
+    up.addEventListener('click', async () => {
+      up.disabled = true; $('#overlay').dataset.locked = '1';
+      try { const f = await uploadPhotos(p, state.items, p.engineer, (k, n) => { up.textContent = t('pUploading', { i: k, n }); }); if (f) toast(t('pPhFail', { n: f }), 'warn', 6000); else toast(t('pDone'), 'ok'); }
+      catch (e) { if (e && e.handled) return; toast(errMsg(e), 'err'); }
+      delete $('#overlay').dataset.locked; pourDetail(p.id); renderPours();
+    });
+  }
+  const note = (q, fn) => {
+    openModal(q, `<textarea class="input" id="nTxt" maxlength="500" rows="3"></textarea><div class="login-msg" id="nMsg"></div>`,
+      `<button class="btn sec" type="button" id="nBack">${t('back')}</button><button class="btn" type="button" id="nGo">${t('confirm')}</button>`);
+    $('#nBack').addEventListener('click', () => pourDetail(p.id));
+    $('#nGo').addEventListener('click', () => fn($('#nGo'), $('#nTxt').value.trim()));
+  };
+  const on = (id2, f) => { const el = $('#' + id2); if (el) el.addEventListener('click', f); };
+  on('dRev', () => note(t('pReviewQ'), (b, txt) => doAct(b, { fn: 'reviewPour', id: p.id, note: txt }, () => { Object.assign(p, { status: 'Reviewed', reviewedBy: S.role === 'admin' ? 'Admin' : 'Manager', reviewed: Calc.todayStr(), reviewNote: txt }); return { ok: true }; },
+    () => { Object.assign(p, { status: 'Reviewed', reviewedBy: S.role === 'admin' ? 'Admin' : 'Manager', reviewed: Calc.todayStr(), reviewNote: txt }); closeModal(); renderPours(); }, '#nMsg')));
+  on('dUnrev', () => doAct($('#dUnrev'), { fn: 'reviewPour', id: p.id, undo: true }, () => ({ ok: true }), () => { Object.assign(p, { status: 'Poured', reviewedBy: '', reviewed: '' }); closeModal(); renderPours(); }));
+  on('dCancel', () => note(t('pCancelQ'), (b, txt) => doAct(b, { fn: 'cancelPour', id: p.id, note: txt }, () => ({ ok: true }), () => { Object.assign(p, { status: 'Cancelled', reviewNote: txt }); closeModal(); renderPours(); }, '#nMsg')));
+  on('dCube', () => doAct($('#dCube'), { fn: 'makeCube', id: p.id }, () => ({ ok: true, cubeId: 'CB-DEMO' }), r => {
+    toast(t('cubeMade', { c: r.cubeId }), 'ok'); S.P.cubes.push({ id: r.cubeId, permit: p.releaseNo, fcu: p.fcu, d7: '', d28: '', pours: [p.id] }); PU.index(); pourDetail(p.id); renderPours(); }));
+  on('dDel', () => {
+    openModal(t('pDelete'), `<div class="confirm-box">${esc(t('pDeleteQ', { id: p.id }))}</div><div class="login-msg" id="nMsg"></div>`,
+      `<button class="btn sec" type="button" id="nBack">${t('back')}</button><button class="btn" type="button" id="nGo" style="background:var(--red)">${t('pDelete')}</button>`);
+    $('#nBack').addEventListener('click', () => pourDetail(p.id));
+    $('#nGo').addEventListener('click', () => doAct($('#nGo'), { fn: 'deletePour', id: p.id }, () => ({ ok: true }), () => {
+      S.P.pours = S.P.pours.filter(x => x.id !== p.id); S.P.photos = S.P.photos.filter(x => x.pourId !== p.id); PU.index(); closeModal(); renderPours(); }, '#nMsg'));
+  });
+}
+/** one server action with button lock + error line; demoFn simulates it in demo mode */
+async function doAct(btn, body, demoFn, then, msgSel = '#dMsg') {
+  if (btn.disabled) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '…'; const ov = $('#overlay'); if (ov) ov.dataset.locked = '1';
+  try {
+    const r = S.demo ? demoFn() : await pApi(body);
+    const o2 = $('#overlay'); if (o2) delete o2.dataset.locked;
+    then && then(r);
+  } catch (e) {
+    if (e && e.handled) return;
+    const o2 = $('#overlay'); if (o2) delete o2.dataset.locked;
+    btn.disabled = false; btn.textContent = old; const m = $(msgSel); if (m) m.textContent = errMsg(e); else toast(errMsg(e), 'err');
+  }
+}
+
+function pourCsv(list) {
+  const H = [['ID', 'id'], ['Status', 'status'], ['Planned', 'planned'], ['Plan date', 'planDate'], ['Pour date', 'pourDate'], ['Package', 'pkg'], ['Building', 'building'], ['Element', 'element'], ['Level', 'floor'],
+    ['Location', 'location'], ['Type', 'type'], ['fcu', 'fcu'], ['Release no', 'releaseNo'], ['Release date', 'releaseDate'], ['Design m3', 'designQty'], ['Actual m3', 'actualQty'], ['Plant', 'plant'],
+    ['Method', 'method'], ['Trucks', 'trucks'], ['Rejected', 'rejected'], ['Tickets', 'tickets'], ['Start', 'start'], ['End', 'end'], ['Max gap min', 'maxGap'], ['Slump', 'slump'], ['Conc temp', 'concTemp'],
+    ['Air temp', 'airTemp'], ['Cubes', 'cubes'], ['Sample no', 'sampleNo'], ['Issues', 'issues'], ['Notes', 'notes'], ['Engineer', 'engineer'], ['Photos', 'photos'],
+    ['Alerts', p => PU.alerts(p).map(a => L[a.k][0].replace(/\{v\}/g, a.v)).join(' | ')], ['Cube 28d', p => PU.cube(p).st], ['Reviewed by', 'reviewedBy'], ['Reviewed at', 'reviewed']];
+  downloadCsv([H.map(h => h[0]), ...list.map(p => H.map(h => typeof h[1] === 'function' ? h[1](p) : p[h[1]]))], `Pours_${Calc.todayStr()}.csv`);
+}
+
+/* ---------- demo (in-page only) ---------- */
+function pourDemo() {
+  let seed = 77; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, pick = a => a[Math.floor(rnd() * a.length)];
+  const packages = [{ code: 'CP008', desc: 'Grand Mosque' }, { code: 'CP039', desc: 'Sport Club' }, { code: 'CP029', desc: 'Sector Center' }];
+  const buildings = [['CP008', 'Main Prayer Hall (M01)'], ['CP008', 'Minaret (M02)'], ['CP008', 'Ablution (M03)'], ['CP039', 'Youth Club (B11A)'], ['CP039', 'MPH (B12)'], ['CP029', 'Sector Center (S01)']]
+    .map(([p, b]) => ({ pkg: p, label: p + ' | ' + b }));
+  const lists = { packages, buildings, elements: ['Isolated Footing', 'Raft / Mat', 'Neck Column', 'Ground Beam', 'Column', 'Wall', 'Beam', 'Slab', 'Stair'], floors: ['FOUNDATIONS', 'GROUND FLOOR (S.O.G)', 'FIRIST FLOOR', 'ROOF FLOOR'],
+    plants: ['FILOMIX', 'ICPM', '3S'], types: [{ type: 'RC', fcu: 35 }, { type: 'PC', fcu: 20 }, { type: 'SRC', fcu: 35 }],
+    issues: [['Delay between trucks', 'تأخير بين العربيات'], ['Truck rejected', 'رفض عربية'], ['Cold joint risk', 'خطر فاصل صب بارد'], ['Pump breakdown', 'عطل المضخة'], ['No standby vibrator', 'لا يوجد هزاز احتياطي'], ['Water added on site', 'إضافة مياه في الموقع'], ['Other', 'أخرى']].map(([v, ar]) => ({ v, ar })),
+    methods: [['Boom pump', 'مضخة بذراع'], ['Line pump', 'مضخة خط'], ['Crane & bucket', 'ونش وقادوس'], ['Direct chute', 'مباشر من العربية']].map(([v, ar]) => ({ v, ar })), cfg: { gap: 30, temp: 32, tol: 0.05, maxPhotos: 8 } };
+  const engs = ['Ahmed Ali', 'Mona Samir', 'Karim Adel'], td = Calc.today(), pours = [], photos = [], cubes = [];
+  for (let i = 1; i <= 64; i++) {
+    const b = pick(buildings), back = Math.floor(rnd() * 50) - 10, d = Calc.fmt(Calc.addDays(td, -back)), done = back > 0 || (back === 0 && rnd() < .5);
+    const des = Math.round(20 + rnd() * 120), act = Math.round(des * (0.93 + rnd() * 0.12) * 2) / 2, el = pick(lists.elements), ty = el.includes('Footing') && rnd() < .3 ? 'PC' : 'RC';
+    const p = { id: 'PR-' + String(i).padStart(5, '0'), status: done ? (back > 7 && rnd() < .7 ? 'Reviewed' : 'Poured') : 'Planned', planned: rnd() < .8 ? 'Yes' : 'No', planDate: d, pourDate: done ? d : '',
+      pkg: b.pkg, building: b.label, element: el, floor: pick(lists.floors), location: 'Grid ' + pick(['A', 'B', 'C']) + '-' + pick(['D', 'E', 'F']) + '/' + (1 + Math.floor(rnd() * 5)), type: ty, fcu: ty === 'PC' ? 20 : 35,
+      releaseNo: rnd() < .88 ? 'REL-' + (300 + i) : '', releaseDate: d, designQty: des, actualQty: done ? act : '', plant: pick(lists.plants), method: pick(lists.methods).v,
+      trucks: done ? Math.ceil(act / 8) : '', rejected: done && rnd() < .15 ? 1 : 0, tickets: '', start: done ? '0' + (6 + Math.floor(rnd() * 3)) + ':' + pick(['00', '15', '30', '45']) : '', end: done ? '1' + Math.floor(rnd() * 3) + ':' + pick(['00', '20', '40']) : '',
+      maxGap: done ? Math.round(10 + rnd() * 30) : '', slump: done ? Math.round(90 + rnd() * 60) : '', concTemp: done ? Math.round((26 + rnd() * 8) * 2) / 2 : '', airTemp: done ? Math.round(18 + rnd() * 12) : '',
+      cubes: done ? (rnd() < .93 ? 6 : 0) : '', sampleNo: done ? 'S-' + (900 + i) : '', issues: done && rnd() < .35 ? pick(lists.issues).v : '', notes: '', engineer: pick(engs), created: d + ' 12:00', updated: '', reviewedBy: '', reviewed: '', reviewNote: '', photos: 0 };
+    if (!p.planned === 'No' && !done) p.planned = 'Yes';
+    if (p.status === 'Reviewed') { p.reviewedBy = 'Manager'; p.reviewed = d + ' 16:00'; }
+    pours.push(p);
+    if (done) { const n = Math.floor(rnd() * 4); for (let k = 0; k < n; k++) photos.push({ id: 'PH-' + i + '-' + k, pourId: p.id, stage: P_STAGES[k % 3] }); }
+    if (done && p.cubes && back > 7) { const f = p.fcu, r = () => (f * (back > 28 ? 1.08 : 0.72) + (rnd() - 0.45) * 6).toFixed(1); cubes.push({ id: 'CB-' + (5000 + i), permit: p.releaseNo, fcu: f, d7: [r(), r(), r()].join(';').replace(/[\d.]+/g, x => (x * (back > 28 ? 0.68 : 1)).toFixed(1)), d28: back > 28 ? [r(), r(), r()].join(';') : '', pours: [p.id] }); }
+  }
+  return { lists, engineers: engs, pours, photos, cubes, sheetUrl: '' };
+}
+function demoSave(body, cur) {
+  const rec = Object.assign({}, cur || {}, body);
+  delete rec.fn; delete rec.mode;
+  rec.issues = (body.issues || []).join ? body.issues.join('; ') : (body.issues || '');
+  ['fcu', 'designQty', 'actualQty', 'trucks', 'rejected', 'maxGap', 'slump', 'concTemp', 'airTemp', 'cubes'].forEach(k => { if (rec[k] !== '' && rec[k] !== undefined) rec[k] = Number(rec[k]); });
+  if (!rec.fcu && rec.type) { const ty = S.P.lists.types.find(x => x.type === rec.type); if (ty) rec.fcu = ty.fcu; }
+  if (body.mode === 'plan') Object.assign(rec, { status: 'Planned', planned: 'Yes', pourDate: '' });
+  else Object.assign(rec, { status: cur && cur.status === 'Reviewed' ? 'Reviewed' : 'Poured', planned: cur ? cur.planned : 'No' });
+  if (!cur) { rec.id = 'PR-' + String(S.P.pours.length + 1).padStart(5, '0') + 'D'; rec.created = Calc.todayStr(); rec.photos = 0; }
+  return { ok: true, record: rec };
+}
+function demoPhoto(id) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d');
+  const h = [...id].reduce((a, ch) => a + ch.charCodeAt(0), 0);
+  const gr = g.createLinearGradient(0, 0, 320, 240); gr.addColorStop(0, `hsl(${h % 360},18%,62%)`); gr.addColorStop(1, `hsl(${(h * 7) % 360},12%,38%)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 320, 240); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3;
+  for (let x = -240; x < 320; x += 28) { g.beginPath(); g.moveTo(x, 240); g.lineTo(x + 240, 0); g.stroke(); }
+  g.fillStyle = '#fff'; g.font = '700 22px Inter, sans-serif'; g.fillText('DEMO · ' + id, 14, 226);
+  return c.toDataURL('image/jpeg', .7);
+}
+
+/* ---------- clicks inside the pours pages / modals ---------- */
+document.addEventListener('click', e => {
+  if (S.view !== 'pours' || !S.P) return;
+  const q = s => e.target.closest(s);
+  let el;
+  if ((el = q('[data-ptab]'))) { S.P.tab = el.dataset.ptab; renderPours(); window.scrollTo(0, 0); }
+  else if ((el = q('[data-popen]'))) pourDetail(el.dataset.popen);
+  else if ((el = q('[data-pdo]'))) { const p = S.P.pours.find(x => x.id === el.dataset.pdo); if (p && (p.status === 'Planned' || PU.canEdit(p))) pourForm(p.id, 'actual'); }
+  else if ((el = q('[data-pplan]'))) { if (S.role !== 'engineer') pourForm(el.dataset.pplan || null, 'plan'); }
+  else if ((el = q('[data-pnew]'))) pourForm(null, 'actual');
+  else if ((el = q('[data-preload]'))) loadPours(true);
+  else if ((el = q('.report .ph img'))) lightbox(el.src);
+});
+
 /* =====================================================================
    20) GLOBAL EVENT WIRING
    ===================================================================== */
@@ -1501,7 +2194,7 @@ document.addEventListener('click', e => {
     const act = a.dataset.action;
     if (act === 'lang') { LANG = LANG === 'ar' ? 'en' : 'ar'; store.set('wir_lang', LANG); applyLang(); }
     else if (act === 'logout') logout();
-    else if (act === 'refresh') { if (S.role) loadData(); }
+    else if (act === 'refresh') { if (S.role) { if (S.view === 'pours') loadPours(true); else loadData(); } }
     else if (act === 'print') window.print();
     return;
   }
