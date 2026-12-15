@@ -1,5 +1,5 @@
 /* Offline shell for WIR Control. Only same-origin files are cached; the Google Apps Script API (cross-origin) is never cached. */
-const C='wir-v1-2026-12-12';
+const C='wir-v3-2026-12-15';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('wir-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});

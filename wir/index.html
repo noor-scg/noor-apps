@@ -303,6 +303,18 @@ table.rtable{width:100%;border-collapse:collapse}
 @media (max-width:340px){.fgrid{grid-template-columns:1fr}}
 @media print{.rep-pour{border-color:#bbb}.rep-pour .phgrid{grid-template-columns:repeat(4,1fr)}.pcard{box-shadow:none;border:1px solid #ccd3dc}}
 
+
+/* ---------- QC module (v3) ---------- */
+.seg.seg3{grid-template-columns:repeat(3,1fr)}
+.qchk>label{font-size:.86em}
+.qchk .seg{padding:3px}.qchk .seg label{min-height:36px;font-size:.84em}
+.seg input:checked+label.c-OK{background:var(--green-bg);color:var(--green)}
+.seg input:checked+label.c-NC{background:var(--red-bg);color:var(--red)}
+.seg input:checked+label.c-NA{background:#eef1f5;color:var(--ink)}
+#qBody .pcard .tiny{line-height:1.45}
+#qcAppend .kpi .val{font-size:1.6em}
+@media (max-width:760px){.qchk .seg label{font-size:.78em}}
+
 /* ---------- Print ---------- */
 @media print{
   @page{size:A4;margin:12mm}
@@ -352,8 +364,13 @@ table.rtable{width:100%;border-collapse:collapse}
           <input type="radio" name="role" id="r-adm" value="admin"><label for="r-adm" data-t="admin"></label>
         </div>
       </fieldset>
+      <div class="field hidden" id="engNameWrap">
+        <label for="engName" data-t="yourName"></label>
+        <select class="input" id="engName" autocomplete="username"></select>
+        <input class="input hidden" id="engNameTxt" type="text" autocomplete="username">
+      </div>
       <div class="field">
-        <label for="pw" data-t="password"></label>
+        <label for="pw" id="pwLabel" data-t="password"></label>
         <div class="pw-wrap">
           <input class="input" id="pw" type="password" autocomplete="current-password" required>
           <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password" aria-pressed="false">
@@ -469,7 +486,7 @@ const IDLE_MINUTES = 20;
 const ACTIONS = ['Approved', 'Approved with Comments', 'Revise & Resubmit', 'Rejected', 'Cancelled'];
 const WEEK_START = 6; // 6 = Saturday (site week). Change to 0 for Sunday, 1 for Monday.
 
-/* Only the API URL and the language are ever stored in localStorage. */
+/* Only the API URL, the language and the engineer's own name (for the login list) are stored in localStorage. */
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -890,28 +907,31 @@ async function doLogin(e) {
   e.preventDefault();
   const role = ($('input[name="role"]:checked') || {}).value;
   const pw = $('#pw').value;
+  const user = role === 'engineer' ? engLoginName() : '';
   $('#loginMsg').textContent = '';
+  if (role === 'engineer' && !user && !$('#engNameWrap').classList.contains('hidden')) return loginError(t('chooseName'));
   if (!pw) return loginError(t('enterPw'));
   if (!apiUrl()) { $('#settingsBox').classList.remove('hidden'); $('#settingsBtn').setAttribute('aria-expanded', 'true'); return loginError(t('nourl')); }
   const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = '…';
   S.demo = false;
   try {
-    const r = await api({ fn: 'login', role, password: pw });
+    const r = await api(user ? { fn: 'login', role, password: pw, user } : { fn: 'login', role, password: pw });
     if (!r || !r.token) throw { code: 'badresp' };
     $('#pw').value = '';
-    startSession(r.token, r.role || role, false);
+    if (r.user) store.set('wir_eng_name', r.user);
+    startSession(r.token, r.role || role, false, r.user || '');
   } catch (err) { loginError(errMsg(err)); }
   finally { btn.disabled = false; btn.textContent = t('login'); }
 }
 function startDemo() {
   const role = ($('input[name="role"]:checked') || {}).value || 'admin';
   $('#pw').value = ''; $('#loginMsg').textContent = '';
-  startSession(null, role, true);
+  startSession(null, role, true, role === 'engineer' ? 'Ahmed Ali' : '');
 }
-function startSession(token, role, demo) {
-  S.token = token; S.role = role; S.demo = demo; S.P = null;
+function startSession(token, role, demo, user) {
+  S.token = token; S.role = role; S.demo = demo; S.P = null; S.Q = null; S.user = user || '';
   S.requests = []; S.engineers = []; S.lastUpdated = null;
-  S.filters = { pkg: '', bld: '', disc: '', q: '', sort: 'old' };
+  S.filters = { pkg: '', bld: '', disc: '', q: '', sort: 'old', mine: false };
   S.sumDay = Calc.todayStr();
   setPreset('last30');
   const td = Calc.today(); S.rep = { kind: 'week', day: Calc.todayStr(), month: td.getMonth(), year: td.getFullYear() };
@@ -922,7 +942,7 @@ function startSession(token, role, demo) {
   loadData();
 }
 function logout(msg) {
-  S.token = null; S.role = null; S.demo = false; S.requests = []; S.engineers = []; S.P = null;
+  S.token = null; S.role = null; S.demo = false; S.requests = []; S.engineers = []; S.P = null; S.Q = null; S.user = '';
   destroyCharts(); closeModal(true);
   $('#main').innerHTML = ''; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden');
   $('#ribbon').classList.add('hidden');
@@ -955,8 +975,9 @@ async function loadData() {
       S.requests = Array.isArray(r.requests) ? r.requests : [];
       S.engineers = Array.isArray(r.engineers) ? r.engineers : [];
       S.actions = Array.isArray(r.actions) && r.actions.length ? r.actions : ACTIONS.slice();
+      if (r.me) S.user = r.me;
     }
-    S.requests = S.requests.map(x => Object.assign({ code: '', description: '', pkg: '', building: '', discipline: '', rev: '', inDate: '', outDate: '', days: '', status: '', latestAction: '', actionBy: '' }, x));
+    S.requests = S.requests.map(x => Object.assign({ code: '', description: '', pkg: '', building: '', discipline: '', rev: '', inDate: '', outDate: '', days: '', status: '', latestAction: '', actionBy: '', assignedTo: '', planned: '', source: '' }, x));
     S.lastUpdated = new Date();
   } catch (e) {
     if (e && e.handled) return;
@@ -972,14 +993,14 @@ function renderLastUpd() {
    11) NAVIGATION
    ===================================================================== */
 function tabsForRole() {
-  if (S.role === 'engineer') return [['requests', 'navRequests'], ['batch', 'navBatch'], ['pours', 'navPours']];
-  if (S.role === 'manager') return [['summary', 'navSummary'], ['pours', 'navPours']];
-  return [['dash', 'navDash'], ['kpi', 'navKpi'], ['reports', 'navReports'], ['summary', 'navSummary'], ['requests', 'navRequests'], ['batch', 'navBatch'], ['pours', 'navPours']];
+  if (S.role === 'engineer') return [['requests', 'navRequests'], ['qc', 'navQcEng'], ['batch', 'navBatch'], ['pours', 'navPours']];
+  if (S.role === 'manager') return [['summary', 'navSummary'], ['qc', 'navQc'], ['pours', 'navPours']];
+  return [['dash', 'navDash'], ['kpi', 'navKpi'], ['reports', 'navReports'], ['summary', 'navSummary'], ['qc', 'navQc'], ['requests', 'navRequests'], ['batch', 'navBatch'], ['pours', 'navPours']];
 }
 function renderTabs() {
   $('#tabs').innerHTML = tabsForRole().map(([v, k]) => `<button type="button" data-view="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${t(k)}</button>`).join('');
 }
-function renderRoleLabel() { $('#roleLabel').textContent = t(S.role) + (S.demo ? ' · DEMO' : ''); }
+function renderRoleLabel() { $('#roleLabel').textContent = t(S.role) + (S.user ? ' · ' + S.user : '') + (S.demo ? ' · DEMO' : ''); }
 function go(view) {
   if (!tabsForRole().some(x => x[0] === view)) return;
   S.view = view; renderTabs(); render(); window.scrollTo(0, 0);
@@ -991,6 +1012,7 @@ function go(view) {
 function render() {
   if (!S.role) return;
   if (S.view === 'pours') { renderPours(); return; }
+  if (S.view === 'qc') { renderQC(); return; }
   destroyCharts();
   const m = $('#main');
   if (S.loading) { m.innerHTML = `<div class="page-title"><div class="skel" style="height:30px;width:220px"></div></div>` + (S.view === 'requests' || S.view === 'batch' ? skelRows(6) : skelKpis(4) + skelRows(4)); return; }
@@ -1008,7 +1030,9 @@ function outstandingList() { return S.requests.filter(Calc.isOut); }
 function renderRequests() {
   const out = outstandingList(), f = S.filters;
   $('#main').innerHTML = `
-  <div class="page-title"><div><h2>${t('outstandingReq')}</h2><div class="sub">${S.demo ? 'DEMO · ' : ''}${out.length} ${t('Outstanding')}</div></div></div>
+  <div class="page-title"><div><h2>${t('outstandingReq')}</h2><div class="sub">${S.demo ? 'DEMO · ' : ''}${out.length} ${t('Outstanding')}</div></div>
+    ${S.role !== 'manager' ? `<button class="btn ${S.role === 'admin' ? 'navy' : ''}" type="button" id="newWir">${t(S.role === 'admin' ? 'wNew' : 'wNewU')}</button>` : ''}</div>
+  ${S.role === 'engineer' && S.user ? `<div class="psubs"><button type="button" class="chip" id="fMineAll" aria-pressed="${!f.mine}">${t('all')} (${out.length})</button><button type="button" class="chip" id="fMine" aria-pressed="${!!f.mine}">👤 ${t('wMine')} (${out.filter(r => r.assignedTo === S.user).length})</button></div>` : ''}
   <div class="toolbar card" role="search">
     <div class="field wide"><label for="fQ">${t('search')}</label><input class="input" id="fQ" type="search" value="${esc(f.q)}" autocomplete="off"></div>
     <div class="field"><label for="fPkg">${t('package')}</label><select class="input" id="fPkg">${optionList(Calc.uniq(out, 'pkg'), f.pkg, t('all'))}</select></div>
@@ -1025,12 +1049,14 @@ function renderRequests() {
     renderReqList();
   };
   ['#fQ', '#fPkg', '#fBld', '#fDisc', '#fSort'].forEach(s => $(s).addEventListener(s === '#fQ' ? 'input' : 'change', upd));
+  if ($('#newWir')) $('#newWir').addEventListener('click', () => openWirForm());
+  if ($('#fMine')) { $('#fMine').addEventListener('click', () => { f.mine = true; renderRequests(); }); $('#fMineAll').addEventListener('click', () => { f.mine = false; renderRequests(); }); }
   renderReqList();
 }
 function filteredOutstanding() {
   const f = S.filters, q = f.q.trim().toLowerCase();
   let list = outstandingList().filter(r =>
-    (!f.pkg || r.pkg === f.pkg) && (!f.bld || r.building === f.bld) && (!f.disc || r.discipline === f.disc) &&
+    (!f.pkg || r.pkg === f.pkg) && (!f.bld || r.building === f.bld) && (!f.disc || r.discipline === f.disc) && (!f.mine || r.assignedTo === S.user) &&
     (!q || (r.code + ' ' + r.description).toLowerCase().indexOf(q) > -1));
   const k = r => Calc.key(r.inDate) || '9999';
   if (f.sort === 'old') list.sort((a, b) => k(a).localeCompare(k(b)) || a.code.localeCompare(b.code));
@@ -1046,7 +1072,7 @@ function renderReqList() {
   <div class="tbl-wrap cards"><table class="rtable cards"><thead><tr>
     <th>${t('code')}</th><th>${t('package')}</th><th>${t('building')}</th><th>${t('discipline')}</th><th>${t('inDate')}</th><th>${t('rev')}</th><th>${t('description')}</th><th class="num">${t('waiting')}</th><th><span class="sr-only">${t('action')}</span></th>
   </tr></thead><tbody>${list.map(r => `<tr>
-    <td class="full" data-label="${t('code')}"><span class="code">${esc(r.code)}</span></td>
+    <td class="full" data-label="${t('code')}"><span class="code">${esc(r.code)}</span>${wirTags(r)}</td>
     <td data-label="${t('package')}">${dash(r.pkg)}</td><td data-label="${t('building')}">${dash(r.building)}</td>
     <td data-label="${t('discipline')}">${dash(r.discipline)}</td><td data-label="${t('inDate')}"><span class="ltr">${dash(r.inDate)}</span></td>
     <td data-label="${t('rev')}">${dash(r.rev)}</td><td class="full desc-cell" data-label="${t('description')}">${dash(r.description)}</td>
@@ -1064,6 +1090,7 @@ function detailBlock(r) {
     <div class="span2"><span>${t('description')}</span>${dash(r.description)}</div></div>`;
 }
 function engineerOptions(sel) {
+  if (S.user && S.role === 'engineer') return `<option value="${esc(S.user)}" selected>${esc(S.user)}</option>`;
   return `<option value="">${t('choose')}</option>` + S.engineers.map(e => `<option value="${esc(e)}" ${e === sel ? 'selected' : ''}>${esc(e)}</option>`).join('');
 }
 function actionOptions(sel, emptyKey = 'choose') {
@@ -1071,19 +1098,20 @@ function actionOptions(sel, emptyKey = 'choose') {
 }
 function openActionForm(code, keep) {
   const r = S.requests.find(x => x.code === code); if (!r) return;
-  const k = keep || { engineer: '', action: '', date: Calc.todayStr(), comments: '' };
+  const k = keep || { engineer: S.role === 'engineer' && S.user ? S.user : '', action: '', date: Calc.todayStr(), comments: '', shift: 'Day' };
   openModal(t('submitAction'), `${detailBlock(r)}
     <form id="actForm" novalidate style="display:flex;flex-direction:column;gap:14px">
       <div class="field"><label for="aEng" class="req">${t('engName')}</label><select class="input" id="aEng" required>${engineerOptions(k.engineer)}</select></div>
       <div class="field"><label for="aAct" class="req">${t('action')}</label><select class="input" id="aAct" required>${actionOptions(k.action)}</select></div>
       <div class="field"><label for="aDate" class="req">${t('date')}</label><input class="input ltr" id="aDate" type="date" value="${esc(k.date)}" max="${Calc.todayStr()}" required></div>
+      <div class="field"><label for="aShift">${t('qShift')}</label><select class="input" id="aShift"><option value="Day" ${k.shift !== 'Night' ? 'selected' : ''}>${t('qDay')}</option><option value="Night" ${k.shift === 'Night' ? 'selected' : ''}>${t('qNight')}</option></select></div>
       <div class="field"><label for="aCom">${t('comments')}</label><textarea class="input" id="aCom" maxlength="500">${esc(k.comments)}</textarea><small style="color:var(--muted)" id="aCnt">${k.comments.length}/500</small></div>
       <div class="login-msg" id="aMsg" role="alert" style="text-align:start"></div>
     </form>`,
     `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="aNext">${t('next')}</button>`);
   $('#aCom').addEventListener('input', e => $('#aCnt').textContent = e.target.value.length + '/500');
   $('#aNext').addEventListener('click', () => {
-    const v = { engineer: $('#aEng').value, action: $('#aAct').value, date: $('#aDate').value, comments: $('#aCom').value.slice(0, 500) };
+    const v = { engineer: $('#aEng').value, action: $('#aAct').value, date: $('#aDate').value, comments: $('#aCom').value.slice(0, 500), shift: $('#aShift').value };
     if (!v.engineer || !v.action || !v.date) { $('#aMsg').textContent = t('required'); return; }
     if (!Calc.parse(v.date)) { $('#aMsg').textContent = t('badDate'); return; }
     confirmAction(r, v);
@@ -1114,7 +1142,7 @@ function confirmAction(r, v) {
 /** Submit one action (or simulate it in demo); then mark the request replied locally */
 async function submitOne(code, v) {
   if (S.demo) await new Promise(r => setTimeout(r, 250));
-  else await api({ fn: 'submitAction', token: S.token, code, engineer: v.engineer, action: v.action, date: v.date, comments: v.comments || '' });
+  else await api({ fn: 'submitAction', token: S.token, code, engineer: v.engineer, action: v.action, date: v.date, comments: v.comments || '', shift: v.shift || 'Day' });
   const r = S.requests.find(x => x.code === code);
   if (r) { r.status = 'REPLIED'; r.outDate = v.date; r.latestAction = v.action; r.actionBy = v.engineer; r.days = String(Calc.replyDays(r) ?? ''); }
 }
@@ -2185,6 +2213,1169 @@ document.addEventListener('click', e => {
   else if ((el = q('.report .ph img'))) lightbox(el.src);
 });
 
+const QC_DEMO_T = [{"code":"POUR","en":"Concrete Pour Follow-up","ar":"متابعة الصب (قبل / أثناء / بعد)","w":3,"fields":[{"k":"pourRef","t":"text","en":"Pour ID / element","ar":"رقم الصب / العنصر","req":1},{"k":"stages","t":"multi","en":"Stages covered","ar":"المراحل اللي اتتابعت","o":[["Before","قبل"],["During","أثناء"],["After","بعد"]],"req":1},{"k":"b_form","t":"chk","en":"Formwork level, alignment & tightness","ar":"الشدة: المناسيب والاستقامة والإحكام","g":"Before"},{"k":"b_rebar","t":"chk","en":"Rebar, spacing & cover vs drawings","ar":"الحديد: الأقطار والمسافات والغطاء حسب اللوحات","g":"Before"},{"k":"b_embed","t":"chk","en":"Embedded items / MEP sleeves","ar":"الأعمال المدفونة وفتحات الكهروميكانيكا","g":"Before"},{"k":"b_clean","t":"chk","en":"Clean & wetted, no debris","ar":"نظافة ورش ومفيش مخلفات","g":"Before"},{"k":"b_release","t":"chk","en":"Release / pour permit signed","ar":"الـ Release / تصريح الصب موقّع","g":"Before"},{"k":"b_cure","t":"chk","en":"Curing materials & standby equipment ready","ar":"مواد المعالجة والمعدات الاحتياطية جاهزة","g":"Before"},{"k":"d_slump","t":"num","en":"Slump (mm)","ar":"الهبوط (مم)","g":"During","max":300},{"k":"d_temp","t":"num","en":"Concrete temp (°C)","ar":"حرارة الخرسانة (°م)","g":"During","max":70},{"k":"d_cubes","t":"num","en":"Cubes taken","ar":"عدد المكعبات","g":"During","max":200},{"k":"d_vib","t":"chk","en":"Vibration / compaction adequate","ar":"الهز والدمك كافي","g":"During"},{"k":"d_gap","t":"chk","en":"No long gaps / cold joints","ar":"مفيش فواصل طويلة أو فواصل باردة","g":"During"},{"k":"d_tickets","t":"chk","en":"Delivery tickets checked vs mix","ar":"البونات مطابقة للخلطة","g":"During"},{"k":"a_finish","t":"chk","en":"Surface finish & levels","ar":"التشطيب والمناسيب","g":"After"},{"k":"a_cure","t":"chk","en":"Curing started on time","ar":"المعالجة بدأت في ميعادها","g":"After"},{"k":"a_defects","t":"chk","en":"No honeycomb / cracks visible","ar":"مفيش تعشيش أو شروخ ظاهرة","g":"After"},{"k":"result","t":"sel","en":"Result","ar":"النتيجة","o":[["Compliant","مطابق"],["Compliant with observations","مطابق بملاحظات"],["Non-compliant","غير مطابق"]],"req":1}]},{"code":"WALK","en":"Quality Walkthrough (Site QC Round)","ar":"جولة الجودة في الموقع","w":2,"fields":[{"k":"areas","t":"text","en":"Areas / buildings covered","ar":"المناطق / المباني اللي اتلفّت","req":1},{"k":"hours","t":"num","en":"Duration (hours)","ar":"المدة (ساعات)","max":24},{"k":"points","t":"num","en":"Activities / points checked","ar":"عدد الأنشطة / النقاط اللي اتفحصت","max":500},{"k":"good","t":"area","en":"Good practices observed","ar":"ممارسات جيدة اتلاحظت"},{"k":"obs","t":"area","en":"General observations","ar":"ملاحظات عامة"},{"k":"issues","t":"issues","en":"Issues & concerns","ar":"المشاكل والملاحظات (Issues & Concerns)"},{"k":"result","t":"sel","en":"Overall","ar":"التقييم العام","o":[["No issues","مفيش ملاحظات"],["Minor issues","ملاحظات بسيطة"],["Major issues","ملاحظات جوهرية"]],"req":1}]},{"code":"CUBE","en":"Concrete Cube Test Follow-up and Results","ar":"متابعة اختبار المكعبات ونتايجها","w":1.5,"fields":[{"k":"sample","t":"text","en":"Sample / release no.","ar":"رقم العينة / الـ Release","req":1},{"k":"element","t":"text","en":"Element / pour","ar":"العنصر / الصب"},{"k":"pourDate","t":"date","en":"Pour date","ar":"تاريخ الصب"},{"k":"age","t":"sel","en":"Age (days)","ar":"العمر (يوم)","o":[["7","7"],["28","28"],["56","56"],["Other","أخرى"]],"req":1},{"k":"lab","t":"text","en":"Lab","ar":"المعمل"},{"k":"testDate","t":"date","en":"Test date","ar":"تاريخ الكسر","req":1},{"k":"fcu","t":"num","en":"fcu (N/mm²)","ar":"fcu (ن/مم²)","req":1,"max":100},{"k":"r1","t":"num","en":"Result 1 (N/mm²)","ar":"نتيجة 1","req":1,"max":150},{"k":"r2","t":"num","en":"Result 2 (N/mm²)","ar":"نتيجة 2","max":150},{"k":"r3","t":"num","en":"Result 3 (N/mm²)","ar":"نتيجة 3","max":150},{"k":"result","t":"sel","en":"Result","ar":"النتيجة","o":[["Pass","ناجح"],["Low (early warning)","ضعيف (إنذار مبكر)"],["Fail","فاشل"],["Pending","لسه"]],"req":1},{"k":"action","t":"area","en":"Action taken (if low / failed)","ar":"الإجراء المتخذ (لو ضعيف أو فاشل)"}]},{"code":"NCR","en":"Follow-up and Closure of NCRs","ar":"متابعة وإغلاق الـ NCR","w":2,"fields":[{"k":"ncrNo","t":"text","en":"NCR no.","ar":"رقم الـ NCR","req":1},{"k":"desc","t":"area","en":"Non-conformance","ar":"عدم المطابقة"},{"k":"contrAction","t":"area","en":"Contractor's corrective action","ar":"الإجراء التصحيحي من المقاول","req":1},{"k":"verified","t":"chk","en":"Corrective action verified on site","ar":"الإجراء التصحيحي اتراجع في الموقع"},{"k":"rootCause","t":"chk","en":"Root cause / preventive action addressed","ar":"السبب الجذري والإجراء الوقائي"},{"k":"docs","t":"chk","en":"Closure documents complete","ar":"مستندات الإغلاق كاملة"},{"k":"result","t":"sel","en":"NCR status after follow-up","ar":"حالة الـ NCR بعد المتابعة","o":[["Closed","اتقفل"],["Partially closed","اتقفل جزئياً"],["Still open","لسه مفتوح"]],"req":1},{"k":"nextDate","t":"date","en":"Next follow-up date","ar":"ميعاد المتابعة الجاية"}]},{"code":"PLANT","en":"Batching Plant Visit and Mix Compliance Check","ar":"زيارة محطة الخلط ومطابقة الخلطة","w":3,"fields":[{"k":"plant","t":"text","en":"Batching plant","ar":"المحطة","req":1},{"k":"mixRef","t":"text","en":"Approved mix design ref.","ar":"رقم الخلطة المعتمدة","req":1},{"k":"grade","t":"text","en":"Concrete grade / type","ar":"نوع / رتبة الخرسانة"},{"k":"calib","t":"chk","en":"Scales calibration certificate valid","ar":"شهادة معايرة الموازين سارية"},{"k":"agg","t":"chk","en":"Aggregate storage & separation","ar":"تخزين الركام وفصله"},{"k":"moist","t":"chk","en":"Moisture correction applied","ar":"تصحيح الرطوبة متطبق"},{"k":"mat","t":"chk","en":"Cement / admixture from approved sources","ar":"الأسمنت والإضافات من مصادر معتمدة"},{"k":"tickets","t":"chk","en":"Batch printouts match approved mix","ar":"مطبوعات الخلط مطابقة للخلطة المعتمدة"},{"k":"wc","t":"chk","en":"Water / cement ratio within limits","ar":"نسبة المياه للأسمنت في الحدود"},{"k":"trucks","t":"chk","en":"Truck mixer condition","ar":"حالة عربيات الخلط"},{"k":"slump","t":"num","en":"Slump at plant (mm)","ar":"الهبوط في المحطة (مم)","max":300},{"k":"temp","t":"num","en":"Concrete temp (°C)","ar":"حرارة الخرسانة (°م)","max":70},{"k":"result","t":"sel","en":"Compliance","ar":"المطابقة","o":[["Compliant","مطابق"],["Minor deviations","انحرافات بسيطة"],["Non-compliant","غير مطابق"]],"req":1},{"k":"findings","t":"area","en":"Findings / actions","ar":"الملاحظات والإجراءات"}]},{"code":"AUDIT","en":"Audit Quality Records and Filing","ar":"مراجعة سجلات الجودة والأرشفة","w":2,"fields":[{"k":"recs","t":"multi","en":"Records audited","ar":"السجلات اللي اتراجعت","o":[["WIR","WIR"],["MIR","MIR"],["NCR","NCR"],["Pour cards","كروت الصب"],["Cube results","نتايج المكعبات"],["Calibration certificates","شهادات المعايرة"],["ITP sign-offs","توقيعات الـ ITP"],["Material approvals","اعتمادات المواد"],["Method statements","طرق التنفيذ"],["Other","أخرى"]],"req":1},{"k":"audited","t":"num","en":"Records audited (count)","ar":"عدد السجلات اللي اتراجعت","req":1,"max":100000},{"k":"missing","t":"num","en":"Missing / incomplete","ar":"ناقصة أو غير مكتملة","req":1,"max":100000},{"k":"signed","t":"chk","en":"Signatures & dates complete","ar":"التوقيعات والتواريخ كاملة"},{"k":"indexed","t":"chk","en":"Filing index up to date","ar":"فهرس الأرشيف محدّث"},{"k":"digital","t":"chk","en":"Electronic copies saved","ar":"النسخ الإلكترونية محفوظة"},{"k":"result","t":"sel","en":"Overall","ar":"التقييم العام","o":[["Satisfactory","مُرضي"],["Needs improvement","محتاج تحسين"],["Unsatisfactory","غير مُرضي"]],"req":1},{"k":"findings","t":"area","en":"Findings / actions","ar":"الملاحظات والإجراءات"}]},{"code":"WEEKLY","en":"Weekly QC Report to the Project Manager","ar":"تقرير الجودة الأسبوعي لمدير المشروع","w":2,"fields":[{"k":"weekStart","t":"date","en":"Week starting","ar":"بداية الأسبوع","req":1},{"k":"sentTo","t":"text","en":"Sent to","ar":"اتبعت لمين"},{"k":"highlights","t":"area","en":"Key points / figures","ar":"أهم النقاط والأرقام","req":1},{"k":"concerns","t":"area","en":"Concerns raised","ar":"المخاوف والمشاكل"},{"k":"nextPlan","t":"area","en":"Next week plan","ar":"خطة الأسبوع الجاي"},{"k":"attach","t":"text","en":"File / attachment ref.","ar":"مرجع الملف / المرفق"},{"k":"result","t":"sel","en":"Submission","ar":"التسليم","o":[["Sent on time","اتبعت في ميعاده"],["Sent late","اتبعت متأخر"]],"req":1}]},{"code":"OTHER","en":"Other QC task","ar":"مهمة جودة أخرى","w":1,"fields":[{"k":"desc","t":"area","en":"What was done","ar":"اللي اتعمل","req":1},{"k":"result","t":"sel","en":"Outcome","ar":"النتيجة","o":[["Satisfactory","مُرضي"],["With observations","بملاحظات"],["Unsatisfactory","غير مُرضي"]]}]}];
+const QC_DEMO_D = [{"code":"MIR","en":"MIR","ar":"طلب فحص مواد (MIR)","w":1,"sla":2,"checks":[["Delivery note / mill certificates attached","إذن التوريد وشهادات المصنع مرفقة"],["Material matches approved submittal","المادة مطابقة للاعتماد"],["Samples taken for testing (if required)","اتاخدت عينات للاختبار (لو مطلوب)"]]},{"code":"MS","en":"Method Statement","ar":"طريقة التنفيذ (MS)","w":3,"sla":7,"checks":[["Sequence, resources & equipment defined","التسلسل والموارد والمعدات واضحة"],["QA hold points & checks identified","نقاط التوقف والفحص محددة"],["Consistent with ITP & specifications","متوافقة مع الـ ITP والمواصفات"]]},{"code":"ITP","en":"ITP","ar":"خطة الفحص والاختبار (ITP)","w":2,"sla":7,"checks":[["Hold / witness points defined","نقاط الإيقاف والشهود محددة"],["Acceptance criteria referenced","معايير القبول مذكورة"],["Records / forms listed","السجلات والنماذج محددة"]]},{"code":"ASBUILT","en":"As-Built Drawings","ar":"لوحات As-Built","w":3,"sla":10,"checks":[["Matches site survey / WIR records","مطابقة للرفع المساحي وسجلات الفحص"],["All approved changes incorporated","كل التعديلات المعتمدة متضمنة"],["Signed & stamped by contractor","موقّعة ومختومة من المقاول"]]},{"code":"SHOP","en":"Shop Drawings","ar":"لوحات تنفيذية (Shop Drawings)","w":3,"sla":7,"checks":[["Matches contract drawings & specs","مطابقة للوحات العقد والمواصفات"],["Coordinated with other disciplines","منسقة مع التخصصات التانية"],["Dimensions & details complete","الأبعاد والتفاصيل كاملة"]]},{"code":"LAB","en":"Lab Submittals","ar":"تقديمات المعمل","w":1.5,"sla":3,"checks":[["Lab accredited / approved","المعمل معتمد"],["Test methods per specification","طرق الاختبار حسب المواصفات"],["Samples traceable","العينات معروف مصدرها"]]},{"code":"MAT","en":"Material Approvals","ar":"اعتماد مواد","w":2,"sla":5,"checks":[["Compliance statement vs specs","جدول المطابقة مع المواصفات"],["Technical data & certificates","البيانات الفنية والشهادات"],["Samples / previous approvals checked","العينات أو الاعتمادات السابقة"]]},{"code":"TEST","en":"Test Results","ar":"نتايج اختبارات","w":1,"sla":2,"checks":[["Results meet acceptance criteria","النتايج مطابقة لمعايير القبول"],["Test date / sample traceable","تاريخ الاختبار والعينة معروفين"],["Signed & stamped by lab","موقّعة ومختومة من المعمل"]]},{"code":"OTHER","en":"Other Submittal","ar":"تقديم آخر (Submittal)","w":1.5,"sla":5,"checks":[["Content complete","المحتوى كامل"],["Complies with contract requirements","مطابق لمتطلبات العقد"],["Previous comments addressed","الملاحظات السابقة اتردّ عليها"]]}];
+const QC_DEMO_TYPES = () => JSON.parse(JSON.stringify(QC_DEMO_T)), QC_DEMO_DOCS = () => JSON.parse(JSON.stringify(QC_DEMO_D));
+
+/* =====================================================================
+   22) QC MODULE (v3) — quality engineers' tasks, end-of-day logs, document
+       reviews, QC issues, WIR creation, daily / weekly / night-shift reports
+       and performance appraisal. Data: new tabs in the WIR sheet.
+   ===================================================================== */
+Object.assign(L, {
+  navQc: ['📋 QC tasks', '📋 مهام الجودة'], navQcEng: ['📋 My tasks', '📋 مهامي'],
+  yourName: ['Your name', 'اسمك'], chooseName: ['Choose your name', 'اختار اسمك'], pwOrPin: ['Password / PIN', 'الرقم السري (أو كلمة المرور)'],
+  qShift: ['Shift', 'الوردية'], qDay: ['Day', 'نهاري'], qNight: ['Night (overtime)', 'ليلي (سهرة)'],
+  wNew: ['＋ New inspection request', '＋ طلب فحص جديد'], wNewU: ['＋ Unplanned request', '＋ طلب فحص غير مخطط'], wMine: ['Assigned to me', 'المسندة لي'],
+  wPlanned: ['Planned', 'مخطط'], wUnplanned: ['Unplanned', 'غير مخطط'], wAssigned: ['Assigned to', 'مسند إلى'], wCreated: ['Request {c} created ✓', 'اتعمل طلب الفحص {c} ✓'],
+  wFormT: ['New inspection request', 'طلب فحص جديد'], wFormTU: ['Unplanned inspection request', 'طلب فحص غير مخطط'],
+  wHelpA: ['Shows at once in the engineer\'s outstanding list. The Google Sheet way still works.', 'هيظهر على طول في قايمة المهندس. الإضافة من الشيت لسه شغالة زي ما هي.'],
+  wHelpE: ['Use it for a request that came up during the day. It is marked "Unplanned".', 'للطلبات اللي ظهرت أثناء اليوم. هيتعلّم عليه «غير مخطط».'],
+  wNoEng: ['— not assigned —', '— من غير إسناد —'],
+  qTitleEng: ['My tasks', 'مهامي'], qTitle: ['QC engineers — tasks & reviews', 'مهام مهندسي الجودة ومراجعة المستندات'], qLoading: ['Loading…', 'جاري التحميل…'],
+  qToday: ['📍 Today', '📍 النهارده'], qMyLog: ['🗂 My log', '🗂 سجلي'], qDocs: ['📑 Document review', '📑 مراجعة المستندات'], qIssues: ['⚠️ Issues & concerns', '⚠️ المشاكل والملاحظات'],
+  qBoard: ['📋 Plan & follow-up', '📋 الخطة والمتابعة'], qReports: ['🖨 Reports', '🖨 التقارير'], qAppraisal: ['⭐ Performance appraisal', '⭐ تقييم الأداء'], qTeam: ['👷 Engineers & PINs', '👷 المهندسين والأرقام السرية'],
+  qAddTask: ['＋ Unplanned task', '＋ مهمة غير مخططة'], qAddDoc: ['＋ Document review', '＋ مراجعة مستند'], qAssign: ['＋ Assign task', '＋ إسناد مهمة'], qAssignDoc: ['＋ Assign review', '＋ إسناد مراجعة'],
+  qAddIssue: ['＋ Issue', '＋ ملاحظة'], qSheet: ['📄 Sheet', '📄 الشيت'],
+  qEodHint: ['End of day: open each task and record what was done — Done, Partly done or Not done (with the reason).', 'في آخر اليوم: افتح كل مهمة وسجّل اللي اتعمل — تم، تم جزئياً، أو لم يتم (مع السبب).'],
+  qDayLbl: ['Day to record', 'اليوم اللي بتسجله'],
+  qOverdue: ['Overdue', 'متأخر'], qDueToday: ['Due today', 'مطلوب النهارده'], qLoggedToday: ['Recorded on this day', 'اتسجل في اليوم ده'], qUpcoming: ['Next 7 days', 'الأيام الـ 7 الجاية'],
+  qDocsOpen: ['Documents waiting for review', 'مستندات مستنية مراجعة'], qWirMine: ['Inspection requests assigned to me', 'طلبات فحص مسندة ليا'], qNone: ['Nothing here', 'مفيش حاجة'],
+  Open: ['Open', 'مفتوحة'], Done: ['Done', 'تم'], 'Partly done': ['Partly done', 'تم جزئياً'], 'Not done': ['Not done', 'لم يتم'], Closed: ['Closed', 'مقفولة'],
+  Normal: ['Normal', 'عادي'], High: ['High', 'مهم'], Urgent: ['Urgent', 'عاجل'], Minor: ['Minor', 'بسيطة'], Major: ['Major', 'جوهرية'], Critical: ['Critical', 'حرجة'],
+  qRecord: ['✍️ Record', '✍️ سجّل'], qEdit: ['✏️ Edit', '✏️ تعديل'], qDetails: ['🔎', '🔎'], qCheck: ['✅ Check', '✅ مراجعة'], qCancelT: ['✖ Cancel', '✖ إلغاء'], qDelete: ['🗑 Delete', '🗑 حذف'],
+  qType: ['Task type', 'نوع المهمة'], qTitleF: ['Title (optional)', 'العنوان (اختياري)'], qPkg: ['Package', 'الباكج'], qBld: ['Building / area', 'المبنى / المنطقة'], qRef: ['Reference (pour, NCR, WIR…)', 'المرجع (صب، NCR، WIR…)'],
+  qPriority: ['Priority', 'الأولوية'], qEngs: ['Engineer(s)', 'المهندس / المهندسين'], qEng: ['Engineer', 'المهندس'], qDue: ['Due date', 'الميعاد'], qUntil: ['Repeat until (optional)', 'تكرار لحد (اختياري)'],
+  qEvery: ['Every', 'كل'], qEveryDay: ['day', 'يوم'], qEveryWeek: ['week', 'أسبوع'], qSkipFri: ['Skip Fridays', 'من غير الجمعة'], qWillCreate: ['Will create {n} task(s)', 'هيتعمل {n} مهمة'],
+  qStatus: ['Status', 'الحالة'], qExec: ['Date done', 'تاريخ التنفيذ'], qNotes: ['Notes', 'ملاحظات'], qNotesReq: ['Reason (required)', 'السبب (مطلوب)'],
+  qOK: ['✓ OK', '✓ مطابق'], qNC: ['✗ NC', '✗ غير مطابق'], qNA: ['N/A', 'لا ينطبق'], qCompl: ['Form complete: {p}%', 'اكتمال النموذج: {p}%'],
+  qIssAdd: ['＋ Add issue / concern', '＋ إضافة مشكلة / ملاحظة'], qIssCat: ['Category', 'التصنيف'], qIssSev: ['Severity', 'الخطورة'], qIssDesc: ['Description', 'الوصف'],
+  qIssLoc: ['Location', 'المكان'], qIssResp: ['Responsible', 'المسؤول'], qIssTgt: ['Target date', 'ميعاد الإغلاق المستهدف'], qIssAct: ['Action required', 'الإجراء المطلوب'], qIssNcr: ['NCR no. (if raised)', 'رقم الـ NCR (لو اتعمل)'],
+  qIssNew: ['New issues with this record: {n}', 'ملاحظات جديدة مع التسجيل ده: {n}'], qRemove: ['Remove', 'شيل'],
+  qSave: ['💾 Save', '💾 حفظ'], qSaving: ['Saving…', 'جاري الحفظ…'], qSaved: ['Saved ✓', 'اتحفظ ✓'], qReqd: ['Fill the required fields (*)', 'املا الخانات المطلوبة (*)'],
+  qAutoWeek: ['⚡ Fill from this week\'s data', '⚡ املا من بيانات الأسبوع'], qCubeCalc: ['Mean {m} N/mm² · suggested: {r}', 'المتوسط {m} ن/مم² · النتيجة المقترحة: {r}'],
+  qDocType: ['Document type', 'نوع المستند'], qRefNo: ['Reference no.', 'رقم المستند'], qDocTitle: ['Title / subject', 'العنوان / الموضوع'], qRev: ['Rev', 'المراجعة'],
+  qFrom: ['Submitted by', 'مقدَّم من'], qRecv: ['Received', 'تاريخ الاستلام'], qRevDate: ['Review date', 'تاريخ المراجعة'], qCode: ['Review code', 'كود الرد'],
+  qComments: ['Comments (count)', 'عدد الملاحظات'], qMajor: ['Major comments', 'ملاحظات جوهرية'], qSumm: ['Main comments', 'أهم الملاحظات'], qSummReq: ['Main comments (required for C / D)', 'أهم الملاحظات (مطلوبة مع C و D)'],
+  codeA: ['A — Approved', 'A — معتمد'], codeB: ['B — Approved as noted', 'B — معتمد بملاحظات'], codeC: ['C — Revise & resubmit', 'C — تعديل وإعادة تقديم'], codeD: ['D — Rejected', 'D — مرفوض'], codeI: ['I — For information', 'I — للعلم'],
+  qSla: ['SLA {d} d', 'المدة {d} يوم'], qTook: ['{d} d', '{d} يوم'], qLate: ['late', 'متأخر'], qOnTime: ['on time', 'في الميعاد'],
+  qChecked: ['Checked {s}/5', 'اتراجع {s}/5'], qScore: ['Score (1 = poor … 5 = excellent)', 'التقييم (1 ضعيف … 5 ممتاز)'], qCheckNote: ['Note (optional)', 'ملاحظة (اختياري)'],
+  qCheckT: ['Check record', 'مراجعة التسجيل'], qUndoCheck: ['↩ Undo check', '↩ إلغاء المراجعة'], qCancelQ: ['Reason (optional)', 'السبب (اختياري)'], qDeleteQ: ['Delete {id}? This cannot be undone.', 'حذف {id}؟ مش هينفع ترجعه.'],
+  qCloseIss: ['✔ Close', '✔ قفل'], qReopen: ['↩ Reopen', '↩ إعادة فتح'], qCloseDate: ['Closed on', 'تاريخ الإغلاق'], qCloseNote: ['How it was closed', 'اتقفلت إزاي'],
+  qAll: ['All', 'الكل'], qFromD: ['From', 'من'], qToD: ['To', 'إلى'], qPlanned: ['Planned', 'مخطط'], qUnplanned: ['Unplanned', 'غير مخطط'],
+  qKAssigned: ['Planned tasks', 'المهام المخططة'], qKDone: ['Done', 'تم'], qKPartly: ['Partly', 'جزئياً'], qKNot: ['Not done', 'لم يتم'], qKOpenLate: ['Open & overdue', 'مفتوح ومتأخر'],
+  qKUnpl: ['Unplanned', 'غير مخطط'], qKCompl: ['Avg. form completeness', 'متوسط اكتمال النماذج'], qKDocs: ['Documents reviewed', 'مستندات اتراجعت'], qKDocsOpen: ['Documents open', 'مستندات مفتوحة'],
+  qKIssNew: ['Issues raised', 'ملاحظات جديدة'], qKIssClosed: ['Issues closed', 'ملاحظات اتقفلت'], qKIssOpen: ['Issues open', 'ملاحظات مفتوحة'], qKWir: ['WIR replies', 'ردود طلبات الفحص'],
+  qByEng: ['By engineer', 'حسب المهندس'], qByType: ['By task type', 'حسب نوع المهمة'], qExecRate: ['Plan executed', 'تنفيذ الخطة'], qTasks: ['Tasks', 'المهام'],
+  qRepDay: ['Daily QC report', 'التقرير اليومي للجودة'], qRepWeek: ['Weekly QC report', 'التقرير الأسبوعي للجودة'], qRepNight: ['Night-shift report', 'تقرير السهرات'],
+  qRepTasks: ['Tasks recorded', 'المهام المسجلة'], qRepNotDone: ['Not done / overdue', 'لم يتم / متأخر'], qRepDocs: ['Documents reviewed', 'المستندات اللي اتراجعت'],
+  qRepIss: ['Issues & concerns raised', 'المشاكل والملاحظات الجديدة'], qRepOpenIss: ['Open issues past target date', 'ملاحظات مفتوحة عدّت ميعادها'], qRepOverDocs: ['Documents past SLA', 'مستندات عدّت المدة'],
+  qRepWir: ['Inspection requests (WIR)', 'طلبات الفحص (WIR)'], qRepPours: ['Concrete pours', 'الصب'],
+  qNightRec: ['Overtime records (Night Shift OT app)', 'سجلات السهرات (من تطبيق السهرات)'], qNightAct: ['Work recorded as night shift', 'الشغل المسجّل كسهرة'],
+  qNightNoAct: ['No night work recorded for this overtime', 'مفيش شغل متسجل كسهرة قصاد السهرة دي'], qNightNoOT: ['Night work without an overtime record', 'شغل سهرة من غير سجل سهرة'],
+  qHours: ['Hours', 'الساعات'], qNightLoad: ['Loading overtime records…', 'جاري تحميل سجلات السهرات…'], qOTst: ['OT status', 'حالة السهرة'],
+  qApPeriod: ['Appraisal period', 'فترة التقييم'], qApMethod: ['How the score is calculated', 'طريقة حساب التقييم'], qApTotal: ['Score', 'الدرجة'], qApGrade: ['Grade', 'التقدير'],
+  qApItems: ['Records', 'عدد السجلات'], qApLow: ['Few records — indicative only', 'سجلات قليلة — التقييم استرشادي'], qApSave: ['💾 Save appraisal', '💾 حفظ التقييم'], qApComment: ['Manager comment', 'تعليق المدير'],
+  qApSaved: ['Saved appraisals', 'التقييمات المحفوظة'], qApNoData: ['No data', 'مفيش بيانات'],
+  cPlan: ['Plan adherence', 'الالتزام بالخطة'], cTime: ['Timeliness', 'الالتزام بالمواعيد'], cQuality: ['Record quality', 'جودة التسجيل'], cLoad: ['Weighted workload', 'حجم العمل الموزون'],
+  cFollow: ['Follow-up & closure', 'المتابعة والإغلاق'], cInit: ['Initiative', 'المبادرة'],
+  cPlanH: ['Planned tasks, document reviews and assigned WIRs due in the period: Done = 1, Partly = ½, Not done / still open = 0, weighted by task difficulty. Items not yet due are not counted.', 'المهام والمراجعات وطلبات الفحص المخططة اللي ميعادها جوه الفترة: تم = 1، جزئياً = ½، لم يتم أو لسه مفتوح = 0، موزونة بصعوبة المهمة. اللي ميعاده لسه ماجاش مش بيتحسب.'],
+  cTimeH: ['Of the work completed: tasks done by their due date, reviews within the SLA of their document type, WIR replies within the target days.', 'من الشغل اللي اتعمل: المهام اللي خلصت في ميعادها، والمراجعات جوه المدة المحددة لنوع المستند، وردود طلبات الفحص جوه المدة المستهدفة.'],
+  cQualityH: ['Average completeness of the fixed forms; when the manager has scored records (1–5), half the mark comes from those scores.', 'متوسط اكتمال النماذج الثابتة؛ ولو المدير قيّم السجلات (1–5)، نص الدرجة بيبقى من تقييمه.'],
+  cLoadH: ['Points: each task type and document type has a weight (QC Config). 100 = 1⅓ × the team median, median = 75, capped at 100 — so volume alone cannot dominate.', 'نقاط: كل نوع مهمة ونوع مستند ليه وزن (من تبويب QC Config). الوسيط بتاع الفريق = 75، و1⅓ الوسيط = 100 كحد أقصى — فالعدد لوحده مايتحكمش في التقييم.'],
+  cFollowH: ['Issues the engineer raised: closed by the target date = 1, closed late = ½, open past target = 0.', 'الملاحظات اللي المهندس سجلها: اتقفلت في ميعادها = 1، اتقفلت متأخر = ½، مفتوحة وعدّت الميعاد = 0.'],
+  cInitH: ['Unplanned work recorded and issues raised, compared with the team median (median = 50).', 'الشغل غير المخطط اللي سجله والملاحظات اللي طلّعها، مقارنة بوسيط الفريق (الوسيط = 50).'],
+  cExcl: ['A criterion with no data for the engineer is left out and the other weights are scaled up, so nobody loses marks for work that was not assigned.', 'أي معيار مالوش بيانات للمهندس بيتشال وأوزان الباقي بتتعدّل، عشان محدش يخسر درجات في شغل ماتسندش ليه.'],
+  gA: ['Excellent', 'ممتاز'], gB: ['Very good', 'جيد جداً'], gC: ['Good', 'جيد'], gD: ['Acceptable', 'مقبول'], gE: ['Needs improvement', 'يحتاج تحسين'],
+  qTeamHelp: ['Each engineer logs in with their name and own PIN. PINs are stored only as a hash and are shown ONCE when created.', 'كل مهندس بيدخل باسمه ورقمه السري. الأرقام بتتخزن متشفّرة وبتظهر مرة واحدة بس وقت إنشائها.'],
+  qShared: ['Shared engineer password: still accepted for engineers without a PIN. After handing out the PINs set Script Property ENGINEER_SHARED_LOGIN = OFF.', 'الباسورد المشترك للمهندسين: لسه مقبول للمهندسين اللي مالهمش رقم سري. بعد توزيع الأرقام ضيف خاصية ENGINEER_SHARED_LOGIN = OFF في Script Properties.'],
+  qSharedOff: ['Shared engineer password is OFF — PIN only.', 'الباسورد المشترك مقفول — الدخول بالرقم السري بس.'],
+  qGenPins: ['🔑 Generate missing PINs', '🔑 توليد الأرقام السرية الناقصة'], qSetPin: ['🔑 Set PIN', '🔑 تحديد رقم سري'], qHasPin: ['PIN', 'رقم سري'], qNoPin: ['No PIN', 'من غير رقم'],
+  qActive: ['Active', 'نشط'], qInactive: ['Inactive', 'غير نشط'], qToggle: ['Activate / deactivate', 'تفعيل / إيقاف'], qAddEng: ['＋ Add engineer', '＋ إضافة مهندس'], qEngName: ['Engineer name', 'اسم المهندس'],
+  qPinsOnce: ['Copy or download now — these PINs will not be shown again.', 'انسخ أو نزّل دلوقتي — الأرقام دي مش هتظهر تاني.'], qPinNew: ['New PIN (4–8 digits)', 'رقم سري جديد (4–8 أرقام)'],
+  qCopyAll: ['📋 Copy all', '📋 نسخ الكل'], qPinsNone: ['Every active engineer already has a PIN.', 'كل المهندسين النشطين ليهم أرقام سرية.']
+});
+
+const QT_ICON = { POUR: '🏗', WALK: '🚶', CUBE: '🧪', NCR: '🛠', PLANT: '🏭', AUDIT: '🗂', WEEKLY: '📨', OTHER: '📌' };
+const Q_LOGGED = ['Done', 'Partly done', 'Not done'];
+const qApi = body => api(Object.assign({ token: S.token }, body));
+const qNum = v => (v === '' || v === null || v === undefined || isNaN(Number(v))) ? null : Number(v);
+const qNorm = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+const QU = {
+  get d() { return S.Q.d; },
+  type(v) { const s = String(v || '').trim().toLowerCase(); return S.Q.d.types.find(x => x.code.toLowerCase() === s || x.en.toLowerCase() === s || x.ar === String(v).trim()) || null; },
+  doc(v) { const s = String(v || '').trim().toLowerCase(); return S.Q.d.docTypes.find(x => x.code.toLowerCase() === s || x.en.toLowerCase() === s || x.ar === String(v).trim()) || null; },
+  lbl: x => x ? (LANG === 'ar' ? x.ar : x.en) : '—',
+  optL(f, v) { const o = (f.o || []).find(x => x[0] === v); return o ? (LANG === 'ar' ? o[1] : o[0]) : v; },
+  cfg(k, def) { const v = S.Q.d.cfg ? S.Q.d.cfg[k] : undefined; return (v === undefined || v === '' || isNaN(Number(v))) ? def : Number(v); },
+  wt(def) { return def ? QU.cfg('WT_' + def.code, def.w) : 1; },
+  dwt(def) { return def ? QU.cfg('DOC_WT_' + def.code, def.w) : 1; },
+  sla(def) { return def ? QU.cfg('DOC_SLA_' + def.code, def.sla) : 5; },
+  index() {
+    const D = S.Q.d;
+    D.tasks.forEach(r => { r._t = QU.type(r.type); try { r._d = JSON.parse(r.details || '{}'); } catch (e) { r._d = {}; } });
+    D.docs.forEach(r => { r._t = QU.doc(r.docType); try { r._d = JSON.parse(r.details || '{}'); } catch (e) { r._d = {}; } });
+    D.issues = D.issues || []; D.appraisals = D.appraisals || []; D.nightActions = D.nightActions || [];
+    D.issBy = {}; D.issues.forEach(i => { if (i.taskId) (D.issBy[i.taskId] = D.issBy[i.taskId] || []).push(i); });
+  },
+  logged: r => Q_LOGGED.includes(r.status),
+  credit: r => r.status === 'Done' ? 1 : r.status === 'Partly done' ? 0.5 : 0,
+  overdue: (r, td) => r.status === 'Open' && r.due && r.due < (td || Calc.todayStr()),
+  docLate(r) { if (!r.due) return false; return r.status === 'Reviewed' ? (r.reviewDate || '') > r.due : (r.status === 'Open' && r.due < Calc.todayStr()); },
+  docDays(r) { const a = Calc.parse(r.received), b = r.status === 'Reviewed' ? Calc.parse(r.reviewDate) : Calc.today(); return Calc.diff(a, b); },
+  st(s) { const cls = { Open: 'b-plan', Done: 'b-rep', 'Partly done': 'b-amb', 'Not done': 'b-out', Cancelled: 'b-grey', Reviewed: 'b-rep', Closed: 'b-rep' }[s] || 'b-grey'; return `<span class="badge ${cls}">${esc(t(s))}</span>`; },
+  pl(r) { return r.planned === 'No' ? `<span class="badge b-amb">${t('qUnplanned')}</span>` : `<span class="badge b-plan">${t('qPlanned')}</span>`; },
+  chk(r) { return r.checkedBy ? `<span class="badge b-rep">${t('qChecked', { s: r.score })}</span>` : ''; },
+  sev(s) { return `<span class="badge ${s === 'Critical' ? 'b-out' : s === 'Major' ? 'b-amb' : 'b-grey'}">${esc(t(s || 'Minor'))}</span>`; },
+  codeL: c => c ? t('code' + c) : '—',
+  engs() { return (S.Q.d.engineers || []).slice(); },
+  pkgs() { return [...new Set([...(S.Q.d.packages || []), ...S.requests.map(r => r.pkg).filter(Boolean)])].sort(); },
+  blds() { return [...new Set(S.requests.map(r => r.building).filter(Boolean))].sort(); },
+  inR: (d, f, to) => !!d && d >= f && d <= to,
+  tDate: r => r.execDate || r.due || '',
+  dDate: r => r.reviewDate || r.received || '',
+  level(r) { if (r.status === 'Not done' || QU.overdue(r)) return 'red'; if (r.status === 'Partly done') return 'amber'; if (r.status === 'Done') return 'green'; return ''; }
+};
+function weekStartStr(d) { return Calc.fmt(weekStart(Calc.parse(d) || Calc.today())); }
+
+/* ---------- loading ---------- */
+function qInitState() {
+  const td = Calc.todayStr(), t0 = Calc.today();
+  return {
+    tab: S.role === 'engineer' ? 'today' : 'board', day: td,
+    f: { from: weekStartStr(td), to: td, eng: '', type: '', st: '', pl: '' },
+    df: { st: '', type: '', eng: '' }, isf: { st: 'Open', sev: '', eng: '' },
+    rep: { kind: 'day', day: td, wk: td }, night: { from: weekStartStr(td), to: td, recs: null, loading: false, err: null },
+    ap: { from: Calc.fmt(new Date(t0.getFullYear(), t0.getMonth(), 1)), to: td }, team: null,
+    loaded: false, loading: false, err: null, d: null
+  };
+}
+async function loadQC(force) {
+  if (S.Q && (S.Q.loading || (S.Q.loaded && !force))) return;
+  if (!S.Q) S.Q = qInitState();
+  const Q = S.Q; Q.loading = true; Q.err = null;
+  if (S.view === 'qc' && !Q.loaded) renderQC();
+  try {
+    const r = S.demo ? qcDemo() : await qApi({ fn: 'qcInit' });
+    if (S.Q !== Q) return;                               // logged out meanwhile
+    Q.d = r; QU.index(); Q.loaded = true;
+    if (r.me) S.user = r.me;
+    S.lastUpdated = new Date(); renderLastUpd();
+  } catch (e) {
+    Q.loading = false;
+    if ((e && e.handled) || S.Q !== Q) return;
+    Q.err = errMsg(e); if (Q.loaded) toast(Q.err, 'err');
+  } finally { Q.loading = false; }
+  if (S.view === 'qc') renderQC();
+  qcRefreshAppended();
+}
+/** after a successful write: reload from the sheet (demo: just redraw) */
+function qAfterWrite(msg) {
+  toast(msg || t('qSaved'), 'ok');
+  if (S.demo) { QU.index(); renderQC(); qcRefreshAppended(); return; }
+  loadQC(true);
+}
+async function qSend(body) { return S.demo ? qcDemoWrite(body) : qApi(body); }
+
+/* ---------- page ---------- */
+function qTabs() {
+  if (S.role === 'engineer') return [['today', 'qToday'], ['log', 'qMyLog'], ['docs', 'qDocs'], ['issues', 'qIssues']];
+  return [['board', 'qBoard'], ['docs', 'qDocs'], ['issues', 'qIssues'], ['reports', 'qReports'], ['appraisal', 'qAppraisal']].concat(S.role === 'admin' ? [['team', 'qTeam']] : []);
+}
+function renderQC() {
+  destroyCharts();
+  const m = $('#main');
+  if (!S.Q || !S.Q.loaded) {
+    if (S.Q && S.Q.err && !S.Q.loading) { m.innerHTML = `<div class="card state" role="alert"><div class="ico">⚠️</div><h3>${t('loadFail')}</h3><p>${esc(S.Q.err)}</p><button class="btn" type="button" data-qreload="1">${t('retry')}</button></div>`; return; }
+    m.innerHTML = `<div class="page-title"><h2>${t(S.role === 'engineer' ? 'qTitleEng' : 'qTitle')}</h2><div class="sub">${t('qLoading')}</div></div>` + skelKpis(4) + skelRows(4);
+    if (!S.Q) loadQC();
+    return;
+  }
+  const Q = S.Q, tabs = qTabs();
+  if (!tabs.some(x => x[0] === Q.tab)) Q.tab = tabs[0][0];
+  const btns = S.role === 'engineer'
+    ? `<button class="btn" type="button" data-qnew="task">${t('qAddTask')}</button><button class="btn sec" type="button" data-qnew="doc">${t('qAddDoc')}</button><button class="btn sec" type="button" data-qnew="wir">${t('wNewU')}</button>`
+    : S.role === 'admin' ? `${Q.d.sheetUrl ? `<a class="btn sec" href="${esc(Q.d.sheetUrl)}" target="_blank" rel="noopener">${t('qSheet')}</a>` : ''}<button class="btn navy" type="button" data-qnew="assign">${t('qAssign')}</button><button class="btn sec" type="button" data-qnew="assignDoc">${t('qAssignDoc')}</button><button class="btn sec" type="button" data-qnew="wir">${t('wNew')}</button>` : '';
+  m.innerHTML = `<div class="page-title"><div><h2>${t(S.role === 'engineer' ? 'qTitleEng' : 'qTitle')}</h2><div class="sub">${S.demo ? 'DEMO · ' : ''}${esc(S.user || t(S.role))}</div></div>
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">${btns}</div></div>
+    <div class="psubs no-print" role="tablist">${tabs.map(([k, l]) => `<button type="button" class="chip" role="tab" data-qtab="${k}" aria-pressed="${Q.tab === k}">${t(l)}</button>`).join('')}</div>
+    <div id="qBody">${QV[Q.tab]()}</div>`;
+  QV['b_' + Q.tab] && QV['b_' + Q.tab]();
+}
+
+/* ---------- cards & rows ---------- */
+function qTaskCard(r) {
+  const def = r._t, td = Calc.todayStr(), mine = S.role === 'engineer';
+  const canLog = (S.role === 'admin' || (mine && !r.checkedBy)) && r.status !== 'Cancelled';
+  const iss = (S.Q.d.issBy[r.id] || []).length;
+  return `<div class="pcard ${QU.level(r)}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+      <div style="min-width:0"><h4>${QT_ICON[def ? def.code : 'OTHER'] || '📌'} ${esc(QU.lbl(def) || r.type)}</h4>${r.title && def && r.title !== def.en ? `<div class="bld">${esc(r.title)}</div>` : ''}</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${QU.st(r.status)}${QU.pl(r)}</div></div>
+    <div class="pmeta"><span>📅 <b class="ltr">${esc(r.status === 'Open' ? r.due : (r.execDate || r.due) || '—')}</b>${QU.overdue(r, td) ? ` <span class="achip red">${t('qOverdue')}</span>` : ''}</span>
+      ${r.pkg || r.building ? `<span>📍 ${esc([r.pkg, r.building].filter(Boolean).join(' · '))}</span>` : ''}${r.ref ? `<span>🔗 ${esc(r.ref)}</span>` : ''}
+      ${!mine ? `<span>👷 ${esc(r.engineer)}</span>` : ''}${r.shift === 'Night' ? `<span>🌙 ${t('qNight')}</span>` : ''}${r.priority && r.priority !== 'Normal' ? `<span class="achip ${r.priority === 'Urgent' ? 'red' : 'amber'}">${esc(t(r.priority))}</span>` : ''}
+      ${iss ? `<span>⚠️ ${iss}</span>` : ''}<span class="mono">${esc(r.id)}</span></div>
+    ${r.result || r.summary ? `<div class="tiny" style="overflow-wrap:anywhere">${r.result ? `<b>${esc(qResultLabel(r))}</b> · ` : ''}${esc(String(r.summary || '').slice(0, 160))}</div>` : ''}
+    ${r.status === 'Not done' && r.notes ? `<div class="tiny">✗ ${esc(r.notes)}</div>` : ''}
+    <div class="achips">${QU.chk(r)}${r.completeness !== '' && QU.logged(r) ? `<span class="achip ${Number(r.completeness) >= 80 ? 'green' : 'amber'}">${t('qCompl', { p: r.completeness })}</span>` : ''}</div>
+    <div class="pacts"><button class="btn sec sm" type="button" data-qview="task:${esc(r.id)}">${t('qDetails')}</button>
+      ${canLog ? `<button class="btn ${r.status === 'Open' ? '' : 'sec'} sm" type="button" data-qlog="${esc(r.id)}">${r.status === 'Open' ? t('qRecord') : t('qEdit')}</button>` : ''}
+      ${S.role !== 'engineer' && QU.logged(r) ? `<button class="btn sec sm" type="button" data-qcheck="task:${esc(r.id)}">${t('qCheck')}</button>` : ''}</div></div>`;
+}
+function qResultLabel(r) { const f = r._t && r._t.fields.find(x => x.k === 'result'); return f ? QU.optL(f, r.result) : r.result; }
+function qDocRow(r) {
+  const def = r._t, days = QU.docDays(r), late = QU.docLate(r), mine = S.role === 'engineer';
+  const canLog = (S.role === 'admin' || (mine && !r.checkedBy)) && r.status !== 'Cancelled';
+  return `<tr><td class="full" data-label="${t('qRefNo')}"><b class="ltr">${esc(r.refNo)}</b>${r.rev ? ` <span class="tiny">Rev ${esc(r.rev)}</span>` : ''}<div class="tiny">${esc(QU.lbl(def))}${r.title ? ' · ' + esc(r.title) : ''}</div><div class="achips" style="margin-top:4px">${QU.pl(r)}${QU.chk(r)}</div></td>
+    ${mine ? '' : `<td data-label="${t('qEng')}">${esc(r.engineer)}</td>`}
+    <td data-label="${t('qRecv')}"><span class="ltr">${esc(r.received || '—')}</span><div class="tiny">${t('qSla', { d: QU.sla(def) })} → <span class="ltr">${esc(r.due || '—')}</span></div></td>
+    <td data-label="${t('qStatus')}">${QU.st(r.status)}${r.code ? `<div class="tiny"><b>${esc(QU.codeL(r.code))}</b></div>` : ''}</td>
+    <td class="num" data-label="${t('waiting')}">${days === null ? '—' : `<span class="days ${late ? 'red' : ''}">${days}</span>`}${r.status !== 'Cancelled' ? `<div class="tiny">${late ? t('qLate') : r.status === 'Reviewed' ? t('qOnTime') : ''}</div>` : ''}</td>
+    <td class="act" style="white-space:nowrap"><button class="btn sec sm" type="button" data-qview="doc:${esc(r.id)}">🔎</button>
+      ${canLog ? `<button class="btn ${r.status === 'Open' ? '' : 'sec'} sm" type="button" data-qdoclog="${esc(r.id)}">${r.status === 'Open' ? t('qRecord') : '✏️'}</button>` : ''}
+      ${S.role !== 'engineer' && r.status === 'Reviewed' ? `<button class="btn sec sm" type="button" data-qcheck="doc:${esc(r.id)}">✅</button>` : ''}</td></tr>`;
+}
+function qDocTable(list) {
+  if (!list.length) return `<div class="card state">${t('qNone')}</div>`;
+  return `<div class="tbl-wrap cards"><table class="rtable cards"><thead><tr><th>${t('qRefNo')}</th>${S.role === 'engineer' ? '' : `<th>${t('qEng')}</th>`}<th>${t('qRecv')}</th><th>${t('qStatus')}</th><th class="num">${t('days')}</th><th></th></tr></thead>
+    <tbody>${list.map(qDocRow).join('')}</tbody></table></div>`;
+}
+const qSec = (title, list, fn, emptyHide) => (emptyHide && !list.length) ? '' : `<div class="psec"><h3>${title} <span class="cnt">${list.length}</span></h3>${list.length ? `<div class="pcards">${list.map(fn).join('')}</div>` : `<div class="empty">${t('qNone')}</div>`}</div>`;
+const qSel = (id, vals, cur, allLbl) => `<select class="input" id="${id}">${allLbl !== undefined ? `<option value="">${esc(allLbl)}</option>` : ''}${vals.map(v => Array.isArray(v) ? `<option value="${esc(v[0])}" ${v[0] === cur ? 'selected' : ''}>${esc(v[1])}</option>` : `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+const qKpi = (lbl, val, cls, hint) => `<div class="kpi ${cls || ''}"><div class="lbl">${lbl}</div><div class="val">${val}</div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+
+/* ---------- views ---------- */
+const QV = {
+  /* ===== engineer: today / end of day ===== */
+  today() {
+    const D = S.Q.d, day = S.Q.day, td = Calc.todayStr(), T = D.tasks.filter(r => r.status !== 'Cancelled');
+    const by = (a, b) => (a.due || '').localeCompare(b.due || '');
+    const over = T.filter(r => r.status === 'Open' && r.due && r.due < day).sort(by), dueD = T.filter(r => r.status === 'Open' && (r.due === day || !r.due));
+    const doneD = T.filter(r => QU.logged(r) && r.execDate === day), up = T.filter(r => r.status === 'Open' && r.due > day && r.due <= Calc.fmt(Calc.addDays(Calc.parse(day), 7))).sort(by);
+    const docs = D.docs.filter(r => r.status === 'Open').sort(by), wir = S.requests.filter(r => Calc.isOut(r) && r.assignedTo && r.assignedTo === S.user);
+    return `<div class="toolbar card no-print"><div class="field" style="max-width:220px"><label for="qDay">${t('qDayLbl')}</label><input class="input ltr" type="date" id="qDay" value="${esc(day)}" max="${td}"></div>
+      <div class="fhint" style="flex:3 1 260px;align-self:center">💡 ${t('qEodHint')}</div></div>
+      <div class="kpis">${qKpi(t('qDueToday'), dueD.length, 'orange')}${qKpi(t('qLoggedToday'), doneD.length, 'green')}${qKpi(t('qOverdue'), over.length, over.length ? 'red' : '')}${qKpi(t('qDocsOpen'), docs.length, '')}${qKpi(t('qWirMine'), wir.length, '')}</div>
+      ${over.length ? qSec('⏰ ' + t('qOverdue'), over, qTaskCard) : ''}
+      ${qSec('📍 ' + t('qDueToday'), dueD, qTaskCard)}
+      ${qSec('✅ ' + t('qLoggedToday'), doneD, qTaskCard)}
+      <div class="psec"><h3>📑 ${t('qDocsOpen')} <span class="cnt">${docs.length}</span></h3>${qDocTable(docs)}</div>
+      <div class="psec"><h3>🔎 ${t('qWirMine')} <span class="cnt">${wir.length}</span></h3>${wir.length ? `<div class="tbl-wrap cards"><table class="rtable cards"><tbody>${wir.map(r => `<tr><td class="full" data-label="${t('code')}"><span class="code">${esc(r.code)}</span>${wirTags(r)}</td><td class="full desc-cell" data-label="${t('description')}">${dash(r.description)}</td><td data-label="${t('package')}">${dash(r.pkg)} · ${dash(r.building)}</td><td class="num" data-label="${t('waiting')}">${daysBadge(Calc.waitDays(r))}</td><td class="act"><button class="btn sm" type="button" data-act-code="${esc(r.code)}">${t('action')}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="empty">${t('qNone')}</div>`}</div>
+      ${qSec('🗓 ' + t('qUpcoming'), up, qTaskCard, true)}`;
+  },
+  b_today() { $('#qDay').addEventListener('change', e => { if (Calc.parse(e.target.value)) { S.Q.day = e.target.value; renderQC(); } }); },
+
+  /* ===== engineer: own history ===== */
+  log() {
+    const f = S.Q.f, list = qFilterTasks();
+    return qTaskFilters(false) + `<p class="count-line">${list.length}</p>` + (list.length ? `<div class="pcards">${list.slice(0, 300).map(qTaskCard).join('')}</div>` : `<div class="card state">${t('qNone')}</div>`);
+  },
+  b_log() { qBindTaskFilters(); },
+
+  /* ===== manager / admin: plan & follow-up ===== */
+  board() {
+    const f = S.Q.f, list = qFilterTasks(), td = Calc.todayStr();
+    const pl = list.filter(r => r.planned !== 'No' && r.status !== 'Cancelled' && (r.due || '') <= td);
+    const done = list.filter(r => r.status === 'Done').length, part = list.filter(r => r.status === 'Partly done').length, nd = list.filter(r => r.status === 'Not done').length;
+    const late = list.filter(r => QU.overdue(r, td)).length, unpl = list.filter(r => r.planned === 'No').length;
+    const compl = Calc.mean(list.filter(QU.logged).map(r => qNum(r.completeness)));
+    const exec = pl.length ? Math.round(pl.reduce((a, r) => a + QU.credit(r), 0) / pl.length * 100) : null;
+    const engs = [...new Set([...QU.engs(), ...list.map(r => r.engineer)])].filter(e => !f.eng || e === f.eng);
+    const rows = engs.map(e => { const L2 = list.filter(r => r.engineer === e), P2 = L2.filter(r => r.planned !== 'No' && r.status !== 'Cancelled' && (r.due || '') <= td);
+      return { e, n: L2.length, done: L2.filter(r => r.status === 'Done').length, part: L2.filter(r => r.status === 'Partly done').length, nd: L2.filter(r => r.status === 'Not done').length,
+        open: L2.filter(r => QU.overdue(r, td)).length, unpl: L2.filter(r => r.planned === 'No').length, ex: P2.length ? Math.round(P2.reduce((a, r) => a + QU.credit(r), 0) / P2.length * 100) : null }; }).filter(x => x.n);
+    const sorted = list.slice().sort((a, b) => (QU.overdue(b, td) - QU.overdue(a, td)) || QU.tDate(b).localeCompare(QU.tDate(a)));
+    return qTaskFilters(true) + `<div class="kpis">${qKpi(t('qExecRate'), exec === null ? '—' : exec + '%', exec === null ? '' : exec >= 85 ? 'green' : exec >= 60 ? 'amber' : 'red', pl.length + ' ' + t('qKAssigned'))}
+      ${qKpi(t('qKDone'), done, 'green', part ? part + ' ' + t('qKPartly') : '')}${qKpi(t('qKNot'), nd, nd ? 'red' : '')}${qKpi(t('qKOpenLate'), late, late ? 'red' : '')}${qKpi(t('qKUnpl'), unpl, 'orange')}${qKpi(t('qKCompl'), compl === null ? '—' : Math.round(compl) + '%', '')}</div>
+      <h3 style="color:var(--navy);margin:6px 0 10px">${t('qByEng')}</h3>
+      ${rows.length ? `<div class="tbl-wrap"><table class="rtable"><thead><tr><th>${t('qEng')}</th><th class="num">${t('qTasks')}</th><th class="num">${t('qKDone')}</th><th class="num">${t('qKPartly')}</th><th class="num">${t('qKNot')}</th><th class="num">${t('qKOpenLate')}</th><th class="num">${t('qKUnpl')}</th><th class="num">${t('qExecRate')}</th></tr></thead>
+        <tbody>${rows.map(x => `<tr><td><b>${esc(x.e)}</b></td><td class="num">${x.n}</td><td class="num">${x.done}</td><td class="num">${x.part}</td><td class="num">${x.nd ? `<span class="badge b-out">${x.nd}</span>` : 0}</td><td class="num">${x.open ? `<span class="badge b-out">${x.open}</span>` : 0}</td><td class="num">${x.unpl}</td><td class="num"><b>${x.ex === null ? '—' : x.ex + '%'}</b></td></tr>`).join('')}</tbody></table></div>` : `<div class="card state">${t('qNone')}</div>`}
+      <h3 style="color:var(--navy);margin:16px 0 10px">${t('qTasks')} <span class="tiny">(${list.length})</span></h3>
+      ${sorted.length ? `<div class="pcards">${sorted.slice(0, 240).map(r => qTaskCard(r) + '').join('')}</div>` : `<div class="card state">${t('qNone')}</div>`}`;
+  },
+  b_board() { qBindTaskFilters(); },
+
+  /* ===== documents ===== */
+  docs() {
+    const f = S.Q.df, D = S.Q.d.docs;
+    const list = D.filter(r => (!f.st || r.status === f.st || (f.st === 'late' && QU.docLate(r))) && (!f.type || (r._t && r._t.code === f.type)) && (!f.eng || r.engineer === f.eng))
+      .sort((a, b) => (a.status === 'Open' ? 0 : 1) - (b.status === 'Open' ? 0 : 1) || (a.status === 'Open' ? (a.due || '').localeCompare(b.due || '') : (b.reviewDate || '').localeCompare(a.reviewDate || '')));
+    const open = D.filter(r => r.status === 'Open'), late = D.filter(QU.docLate);
+    return `<div class="toolbar card no-print">
+      <div class="field"><label for="dfSt">${t('qStatus')}</label>${qSel('dfSt', [['Open', t('Open')], ['Reviewed', t('Reviewed')], ['late', t('qLate')], ['Cancelled', t('Cancelled')]], f.st, t('qAll'))}</div>
+      <div class="field"><label for="dfType">${t('qDocType')}</label>${qSel('dfType', S.Q.d.docTypes.map(x => [x.code, QU.lbl(x)]), f.type, t('qAll'))}</div>
+      ${S.role === 'engineer' ? '' : `<div class="field"><label for="dfEng">${t('qEng')}</label>${qSel('dfEng', QU.engs(), f.eng, t('qAll'))}</div>`}
+      ${S.role !== 'manager' ? `<button class="btn ${S.role === 'admin' ? 'navy' : ''}" type="button" data-qnew="${S.role === 'admin' ? 'assignDoc' : 'doc'}" style="align-self:flex-end">${t(S.role === 'admin' ? 'qAssignDoc' : 'qAddDoc')}</button>` : ''}</div>
+      <div class="kpis">${qKpi(t('qKDocsOpen'), open.length, 'orange')}${qKpi(t('qRepOverDocs'), late.length, late.length ? 'red' : 'green')}${qKpi(t('qKDocs'), D.filter(r => r.status === 'Reviewed').length, 'green')}</div>
+      <p class="count-line">${list.length}</p>${qDocTable(list.slice(0, 400))}`;
+  },
+  b_docs() { [['dfSt', 'st'], ['dfType', 'type'], ['dfEng', 'eng']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.addEventListener('change', e => { S.Q.df[k] = e.target.value; renderQC(); }); }); },
+
+  /* ===== issues & concerns ===== */
+  issues() {
+    const f = S.Q.isf, td = Calc.todayStr(), I = S.Q.d.issues;
+    const list = I.filter(r => (!f.st || r.status === f.st || (f.st === 'late' && r.status === 'Open' && r.target && r.target < td)) && (!f.sev || r.severity === f.sev) && (!f.eng || r.engineer === f.eng))
+      .sort((a, b) => (a.status === 'Open' ? 0 : 1) - (b.status === 'Open' ? 0 : 1) || (b.date || '').localeCompare(a.date || ''));
+    const canClose = r => S.role === 'admin' || S.role === 'manager' || qNorm(r.engineer) === qNorm(S.user);
+    return `<div class="toolbar card no-print">
+      <div class="field"><label for="ifSt">${t('qStatus')}</label>${qSel('ifSt', [['Open', t('Open')], ['late', t('qRepOpenIss')], ['Closed', t('Closed')]], f.st, t('qAll'))}</div>
+      <div class="field"><label for="ifSev">${t('qIssSev')}</label>${qSel('ifSev', ['Minor', 'Major', 'Critical'].map(x => [x, t(x)]), f.sev, t('qAll'))}</div>
+      ${S.role === 'engineer' ? '' : `<div class="field"><label for="ifEng">${t('qEng')}</label>${qSel('ifEng', QU.engs(), f.eng, t('qAll'))}</div>`}
+      ${S.role !== 'manager' ? `<button class="btn" type="button" data-qnew="issue" style="align-self:flex-end">${t('qAddIssue')}</button>` : ''}
+      <button class="btn sec" type="button" id="iCsv" style="align-self:flex-end">⬇ CSV</button></div>
+      <div class="kpis">${qKpi(t('qKIssOpen'), I.filter(r => r.status === 'Open').length, 'orange')}${qKpi(t('qRepOpenIss'), I.filter(r => r.status === 'Open' && r.target && r.target < td).length, 'red')}${qKpi(t('qKIssClosed'), I.filter(r => r.status === 'Closed').length, 'green')}</div>
+      ${list.length ? `<div class="tbl-wrap cards"><table class="rtable cards"><thead><tr><th>${t('date')}</th><th>${t('qIssDesc')}</th><th>${t('qBld')}</th><th>${t('qIssResp')}</th><th>${t('qIssTgt')}</th><th>${t('qStatus')}</th><th></th></tr></thead><tbody>
+      ${list.slice(0, 400).map(r => `<tr><td data-label="${t('date')}"><b class="ltr">${esc(r.date)}</b><div class="mono">${esc(r.id)}${r.taskId ? ' · ' + esc(r.taskId) : ''}</div></td>
+        <td class="full" data-label="${t('qIssDesc')}"><div class="achips" style="margin-bottom:3px">${QU.sev(r.severity)}<span class="badge b-grey">${esc(qCatL(r.category))}</span>${r.ncr ? `<span class="badge b-out">NCR ${esc(r.ncr)}</span>` : ''}</div>${esc(r.description)}${r.action ? `<div class="tiny">➜ ${esc(r.action)}</div>` : ''}${S.role !== 'engineer' ? `<div class="tiny">👷 ${esc(r.engineer)}</div>` : ''}</td>
+        <td data-label="${t('qBld')}">${dash([r.pkg, r.building, r.location].filter(Boolean).join(' · '))}</td><td data-label="${t('qIssResp')}">${dash(r.responsible)}</td>
+        <td data-label="${t('qIssTgt')}"><span class="ltr">${dash(r.target)}</span>${r.status === 'Open' && r.target && r.target < td ? ` <span class="achip red">${t('qLate')}</span>` : ''}</td>
+        <td data-label="${t('qStatus')}">${QU.st(r.status)}${r.closedDate ? `<div class="tiny ltr">${esc(r.closedDate)}</div>` : ''}${r.closeNote ? `<div class="tiny">${esc(r.closeNote)}</div>` : ''}</td>
+        <td class="act">${canClose(r) ? (r.status === 'Open' ? `<button class="btn sm" type="button" data-qclose="${esc(r.id)}">${t('qCloseIss')}</button>` : `<button class="btn sec sm" type="button" data-qreopen="${esc(r.id)}">${t('qReopen')}</button>`) : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="card state">${t('qNone')}</div>`}`;
+  },
+  b_issues() {
+    [['ifSt', 'st'], ['ifSev', 'sev'], ['ifEng', 'eng']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.addEventListener('change', e => { S.Q.isf[k] = e.target.value; renderQC(); }); });
+    $('#iCsv').addEventListener('click', () => downloadCsv([['ID', 'Task', 'Date', 'Package', 'Building', 'Location', 'Category', 'Severity', 'Description', 'Action', 'Responsible', 'Target', 'Status', 'Closed', 'Closure note', 'NCR', 'Raised by']]
+      .concat(S.Q.d.issues.map(r => [r.id, r.taskId, r.date, r.pkg, r.building, r.location, r.category, r.severity, r.description, r.action, r.responsible, r.target, r.status, r.closedDate, r.closeNote, r.ncr, r.engineer])), 'QC_issues_' + Calc.todayStr() + '.csv'));
+  },
+
+  /* ===== reports ===== */
+  reports() {
+    const R = S.Q.rep;
+    const sub = `<div class="subtabs no-print" role="tablist">${[['day', 'qRepDay'], ['week', 'qRepWeek'], ['night', 'qRepNight']].map(([k, l]) => `<button type="button" role="tab" data-qrep="${k}" aria-selected="${R.kind === k}">${t(l)}</button>`).join('')}</div>`;
+    if (R.kind === 'night') return sub + qNightView();
+    const from = R.kind === 'day' ? R.day : weekStartStr(R.wk), to = R.kind === 'day' ? R.day : Calc.fmt(Calc.addDays(Calc.parse(from), 6));
+    const data = qcPeriod(from, to), title = t(R.kind === 'day' ? 'qRepDay' : 'qRepWeek');
+    return sub + `<div class="toolbar card no-print"><div class="field" style="max-width:220px"><label for="qrD">${R.kind === 'day' ? t('date') : t('pickWeek')}</label><input class="input ltr" type="date" id="qrD" value="${esc(R.kind === 'day' ? R.day : R.wk)}"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto;align-self:flex-end">${S.P && S.P.loaded ? '' : `<button class="btn sec" type="button" id="qrPours">🏗 ${t('qRepPours')}</button>`}<button class="btn sec" type="button" id="qrCopy">📋 ${t('copyText').replace(/summary |الملخص /, '')}</button><button class="btn navy" type="button" data-action="print">🖨 ${t('print')}</button></div></div>
+      <article class="report"><div class="rhead"><div><h2>${title}</h2><div class="ltr" style="color:var(--muted);font-weight:700">${from}${from !== to ? ' → ' + to : ''}</div><small style="color:var(--muted)">NOOR PROJECT · SCG · ${t('generated')}: <span class="ltr">${Calc.todayStr()}</span>${S.demo ? ' · DEMO' : ''}</small></div><img src="${ICON_SVG_URI}" alt=""></div>
+      ${qcReportBody(data, R.kind)}</article>`;
+  },
+  b_reports() {
+    $$('[data-qrep]').forEach(b => b.addEventListener('click', () => { S.Q.rep.kind = b.dataset.qrep; renderQC(); }));
+    if (S.Q.rep.kind === 'night') { qBindNight(); return; }
+    $('#qrD').addEventListener('change', e => { if (Calc.parse(e.target.value)) { S.Q.rep[S.Q.rep.kind === 'day' ? 'day' : 'wk'] = e.target.value; renderQC(); } });
+    const p = $('#qrPours'); if (p) p.addEventListener('click', async () => { p.disabled = true; await loadPours(); renderQC(); });
+    $('#qrCopy').addEventListener('click', () => { const R = S.Q.rep, from = R.kind === 'day' ? R.day : weekStartStr(R.wk), to = R.kind === 'day' ? R.day : Calc.fmt(Calc.addDays(Calc.parse(from), 6)); copyText(qcReportText(qcPeriod(from, to), R.kind)); });
+  },
+
+  /* ===== appraisal ===== */
+  appraisal() {
+    const A = S.Q.ap, res = qcAppraise(A.from, A.to), W = qWeights();
+    const cell = c => c.s === null ? '<span class="tiny">—</span>' : `<b>${Math.round(c.s)}</b>`;
+    const saved = (S.Q.d.appraisals || []).slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+    return `<div class="toolbar card no-print">
+      <div class="field" style="max-width:190px"><label for="apF">${t('qFromD')}</label><input class="input ltr" type="date" id="apF" value="${esc(A.from)}"></div>
+      <div class="field" style="max-width:190px"><label for="apT">${t('qToD')}</label><input class="input ltr" type="date" id="apT" value="${esc(A.to)}"></div>
+      ${S.P && S.P.loaded ? '' : `<button class="btn sec" type="button" id="apPours" style="align-self:flex-end">🏗 + ${t('qRepPours')}</button>`}
+      <button class="btn sec" type="button" id="apCsv" style="align-self:flex-end">⬇ CSV</button><button class="btn navy" type="button" data-action="print" style="align-self:flex-end">🖨 ${t('print')}</button></div>
+      <article class="report"><div class="rhead"><div><h2>${t('qAppraisal').replace('⭐ ', '')}</h2><div class="ltr" style="color:var(--muted);font-weight:700">${esc(A.from)} → ${esc(A.to)}</div></div><img src="${ICON_SVG_URI}" alt=""></div>
+      ${res.rows.length ? `<div class="tbl-wrap"><table class="rtable"><thead><tr><th>${t('qEng')}</th>${QCOMP.map(k => `<th class="num">${t(k[1])}<div class="tiny">${W[k[0]]}%</div></th>`).join('')}<th class="num">${t('qApTotal')}</th><th>${t('qApGrade')}</th><th class="num">${t('qApItems')}</th><th class="no-print"></th></tr></thead>
+        <tbody>${res.rows.map(x => `<tr><td><b>${esc(x.name)}</b>${x.low ? `<div class="tiny" style="color:var(--amber)">⚠ ${t('qApLow')}</div>` : ''}</td>${QCOMP.map(k => `<td class="num">${cell(x.c[k[0]])}</td>`).join('')}
+          <td class="num"><span class="days ${x.total === null ? '' : x.total >= QU.cfg('GRADE_B', 75) ? '' : x.total >= QU.cfg('GRADE_D', 50) ? 'amber' : 'red'}" style="font-size:1.05em">${x.total === null ? '—' : x.total.toFixed(1)}</span></td><td>${esc(x.grade)}</td><td class="num">${x.items}</td>
+          <td class="act no-print"><button class="btn sec sm" type="button" data-qap="${esc(x.name)}">🔎</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="state">${t('qApNoData')}</div>`}
+      <h4>${t('qApMethod')}</h4>
+      <ul class="obs">${QCOMP.map(k => `<li><b>${t(k[1])} (${W[k[0]]}%)</b> — ${t(k[1] + 'H')}</li>`).join('')}<li>${t('cExcl')}</li>
+        <li>${t('qApGrade')}: ${t('gA')} ≥ ${QU.cfg('GRADE_A', 90)} · ${t('gB')} ≥ ${QU.cfg('GRADE_B', 75)} · ${t('gC')} ≥ ${QU.cfg('GRADE_C', 60)} · ${t('gD')} ≥ ${QU.cfg('GRADE_D', 50)}</li></ul>
+      ${saved.length ? `<h4>${t('qApSaved')}</h4><div class="tbl-wrap"><table class="rtable"><thead><tr><th>${t('qEng')}</th><th>${t('qApPeriod')}</th><th class="num">${t('qApTotal')}</th><th>${t('qApGrade')}</th><th>${t('qApComment')}</th><th>${t('date')}</th></tr></thead>
+        <tbody>${saved.slice(0, 60).map(a => `<tr><td>${esc(a.engineer)}</td><td class="ltr">${esc(a.from)} → ${esc(a.to)}</td><td class="num">${esc(a.score)}</td><td>${esc(a.grade)}</td><td>${esc(a.comment)}</td><td class="ltr tiny">${esc(a.created)} · ${esc(a.by)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      </article>`;
+  },
+  b_appraisal() {
+    $('#apF').addEventListener('change', e => { if (Calc.parse(e.target.value)) { S.Q.ap.from = e.target.value; renderQC(); } });
+    $('#apT').addEventListener('change', e => { if (Calc.parse(e.target.value)) { S.Q.ap.to = e.target.value; renderQC(); } });
+    const p = $('#apPours'); if (p) p.addEventListener('click', async () => { p.disabled = true; await loadPours(); renderQC(); });
+    $('#apCsv').addEventListener('click', () => { const r = qcAppraise(S.Q.ap.from, S.Q.ap.to);
+      downloadCsv([['Engineer', ...QCOMP.map(k => L[k[1]][0]), 'Score', 'Grade', 'Records', 'From', 'To']].concat(r.rows.map(x => [x.name, ...QCOMP.map(k => x.c[k[0]].s === null ? '' : Math.round(x.c[k[0]].s)), x.total === null ? '' : x.total.toFixed(1), x.grade, x.items, S.Q.ap.from, S.Q.ap.to])), `QC_appraisal_${S.Q.ap.from}_${S.Q.ap.to}.csv`); });
+  },
+
+  /* ===== admin: engineers & PINs ===== */
+  team() {
+    const T = S.Q.team;
+    if (!T) { qLoadTeam(); return skelRows(4); }
+    if (T.err) return `<div class="card state">${esc(T.err)}</div>`;
+    return `<div class="card" style="margin-bottom:14px"><p style="margin:0 0 8px">🔐 ${t('qTeamHelp')}</p><p style="margin:0;color:${T.shared ? 'var(--amber)' : 'var(--green)'}">${t(T.shared ? 'qShared' : 'qSharedOff')}</p></div>
+      <div class="toolbar card no-print"><button class="btn" type="button" id="tGen">${t('qGenPins')}</button><button class="btn sec" type="button" id="tAdd">${t('qAddEng')}</button></div>
+      <div class="tbl-wrap"><table class="rtable"><thead><tr><th>${t('qEng')}</th><th>${t('qStatus')}</th><th>${t('qHasPin')}</th><th></th></tr></thead><tbody>
+      ${T.engineers.map(e => { const act = !/^inactive$/i.test(e.status); return `<tr><td><b>${esc(e.name)}</b></td><td>${act ? `<span class="badge b-rep">${t('qActive')}</span>` : `<span class="badge b-grey">${t('qInactive')}</span>`}</td>
+        <td>${e.hasPin ? `<span class="badge b-rep">✓ ${t('qHasPin')}</span>` : `<span class="badge b-amb">${t('qNoPin')}</span>`}</td>
+        <td class="act" style="white-space:nowrap"><button class="btn sec sm" type="button" data-tpin="${esc(e.name)}">${t('qSetPin')}</button> <button class="btn sec sm" type="button" data-tact="${esc(e.name)}" data-to="${act ? 'Inactive' : 'Active'}">${act ? '⏸ ' + t('qInactive') : '▶ ' + t('qActive')}</button></td></tr>`; }).join('')}</tbody></table></div>`;
+  },
+  b_team() {
+    if (!S.Q.team || S.Q.team.err) return;
+    $('#tGen').addEventListener('click', async () => {
+      const b = $('#tGen'); b.disabled = true;
+      try { const r = await qSend({ fn: 'qcGenPins' }); S.Q.team = null; renderQC(); qShowPins(r.pins || []); } catch (e) { if (!(e && e.handled)) toast(errMsg(e), 'err'); } finally { b.disabled = false; }
+    });
+    $('#tAdd').addEventListener('click', () => qPrompt(t('qAddEng'), `<div class="field"><label for="pNm" class="req">${t('qEngName')}</label><input class="input" id="pNm" maxlength="120"></div>`, async () => {
+      const n = $('#pNm').value.trim(); if (!n) throw { code: 'server', msg: t('qReqd') };
+      await qSend({ fn: 'qcAddEngineer', name: n }); S.Q.team = null; loadQC(true); loadLoginNames(true);
+    }));
+    $$('[data-tpin]').forEach(b => b.addEventListener('click', () => qPrompt(t('qSetPin') + ' — ' + b.dataset.tpin, `<div class="field"><label for="pPin" class="req">${t('qPinNew')}</label><input class="input ltr" id="pPin" inputmode="numeric" maxlength="8" autocomplete="off"></div>`, async () => {
+      const v = $('#pPin').value.trim(); if (!/^\d{4,8}$/.test(v)) throw { code: 'server', msg: t('qPinNew') };
+      await qSend({ fn: 'qcSetPin', name: b.dataset.tpin, pin: v }); S.Q.team = null; renderQC();
+    })));
+    $$('[data-tact]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true; try { await qSend({ fn: 'qcSetEngStatus', name: b.dataset.tact, status: b.dataset.to }); S.Q.team = null; renderQC(); } catch (e) { if (!(e && e.handled)) toast(errMsg(e), 'err'); b.disabled = false; }
+    }));
+  }
+};
+const qCatL = c => { const m = { Workmanship: 'جودة التنفيذ', Materials: 'المواد', Formwork: 'الشدات', Reinforcement: 'حديد التسليح', Concrete: 'الخرسانة', 'Masonry / plaster': 'المباني والمحارة', Finishes: 'التشطيبات', 'MEP coordination': 'تنسيق الكهروميكانيكا', Documentation: 'المستندات', Testing: 'الاختبارات', 'Housekeeping / protection': 'النظافة والحماية', 'Safety affecting quality': 'سلامة تؤثر على الجودة', Other: 'أخرى' }; return LANG === 'ar' && m[c] ? m[c] : (c || '—'); };
+
+/* ---------- task filters (board + my log) ---------- */
+function qFilterTasks() {
+  const f = S.Q.f;
+  return S.Q.d.tasks.filter(r => { const d = QU.tDate(r); return (!f.from || d >= f.from) && (!f.to || d <= f.to) && (!f.eng || r.engineer === f.eng) && (!f.type || (r._t && r._t.code === f.type))
+    && (!f.st || r.status === f.st || (f.st === 'late' && QU.overdue(r))) && (!f.pl || (f.pl === 'No' ? r.planned === 'No' : r.planned !== 'No')); })
+    .sort((a, b) => QU.tDate(b).localeCompare(QU.tDate(a)) || b.id.localeCompare(a.id));
+}
+function qTaskFilters(withEng) {
+  const f = S.Q.f;
+  return `<div class="toolbar card no-print">
+    <div class="field"><label for="tfFrom">${t('qFromD')}</label><input class="input ltr" type="date" id="tfFrom" value="${esc(f.from)}"></div>
+    <div class="field"><label for="tfTo">${t('qToD')}</label><input class="input ltr" type="date" id="tfTo" value="${esc(f.to)}"></div>
+    ${withEng ? `<div class="field"><label for="tfEng">${t('qEng')}</label>${qSel('tfEng', QU.engs(), f.eng, t('qAll'))}</div>` : ''}
+    <div class="field"><label for="tfType">${t('qType')}</label>${qSel('tfType', S.Q.d.types.map(x => [x.code, QU.lbl(x)]), f.type, t('qAll'))}</div>
+    <div class="field"><label for="tfSt">${t('qStatus')}</label>${qSel('tfSt', [['Open', t('Open')], ['late', t('qOverdue')], ['Done', t('Done')], ['Partly done', t('Partly done')], ['Not done', t('Not done')], ['Cancelled', t('Cancelled')]], f.st, t('qAll'))}</div>
+    <div class="field"><label for="tfPl">${t('qPlanned')}</label>${qSel('tfPl', [['Yes', t('qPlanned')], ['No', t('qUnplanned')]], f.pl, t('qAll'))}</div>
+    <button class="btn sec" type="button" id="tfCsv" style="align-self:flex-end">⬇ CSV</button></div>`;
+}
+function qBindTaskFilters() {
+  [['tfFrom', 'from'], ['tfTo', 'to'], ['tfEng', 'eng'], ['tfType', 'type'], ['tfSt', 'st'], ['tfPl', 'pl']].forEach(([id, k]) => { const el = $('#' + id); if (el) el.addEventListener('change', e => { S.Q.f[k] = e.target.value; renderQC(); }); });
+  $('#tfCsv').addEventListener('click', () => downloadCsv([['ID', 'Type', 'Title', 'Engineer', 'Due', 'Package', 'Building', 'Reference', 'Planned', 'Status', 'Exec date', 'Shift', 'Result', 'Summary', 'Completeness %', 'Notes', 'Checked by', 'Score']]
+    .concat(qFilterTasks().map(r => [r.id, r.type, r.title, r.engineer, r.due, r.pkg, r.building, r.ref, r.planned, r.status, r.execDate, r.shift, r.result, r.summary, r.completeness, r.notes, r.checkedBy, r.score])), 'QC_tasks_' + Calc.todayStr() + '.csv'));
+}
+
+/* ---------- fixed forms ---------- */
+function qFieldHtml(f, v) {
+  const id = 'qf_' + f.k, lbl = esc(LANG === 'ar' ? f.ar : f.en), req = f.req ? 'req' : '', g = f.g ? ` data-g="${esc(f.g)}"` : '';
+  if (f.t === 'issues') return `<div class="span3" data-fk="issues"><div class="fsec">${lbl}<small id="qIssCnt"></small></div><div id="qIssList" class="res-list" style="max-height:none"></div><button class="btn sec sm" type="button" id="qIssAdd" style="margin-top:6px">${t('qIssAdd')}</button></div>`;
+  if (f.t === 'chk') return `<div class="field span3 qchk"${g} data-fk="${f.k}"><label>${lbl}</label><div class="seg seg3">${['OK', 'NC', 'NA'].map(x => `<input type="radio" name="${id}" id="${id}_${x}" value="${x}" ${v === x ? 'checked' : ''}><label for="${id}_${x}" class="c-${x}">${t('q' + x)}</label>`).join('')}</div></div>`;
+  if (f.t === 'multi') return `<div class="field span3"${g} data-fk="${f.k}"><label class="${req}">${lbl}</label><div class="ichips">${f.o.map(o => `<button type="button" class="chip" data-multi="${f.k}" data-v="${esc(o[0])}" aria-pressed="${Array.isArray(v) && v.includes(o[0])}">${esc(LANG === 'ar' ? o[1] : o[0])}</button>`).join('')}</div></div>`;
+  if (f.t === 'sel') return `<div class="field"${g} data-fk="${f.k}"><label for="${id}" class="${req}">${lbl}</label><select class="input" id="${id}"><option value="">${t('choose')}</option>${f.o.map(o => `<option value="${esc(o[0])}" ${v === o[0] ? 'selected' : ''}>${esc(LANG === 'ar' ? o[1] : o[0])}</option>`).join('')}</select></div>`;
+  if (f.t === 'area') return `<div class="field span3"${g} data-fk="${f.k}"><label for="${id}" class="${req}">${lbl}</label><textarea class="input" id="${id}" maxlength="1500" style="min-height:70px">${esc(v || '')}</textarea></div>`;
+  const type = f.t === 'num' ? 'number' : f.t === 'date' ? 'date' : 'text';
+  return `<div class="field"${g} data-fk="${f.k}"><label for="${id}" class="${req}">${lbl}</label><input class="input ${f.t !== 'text' ? 'ltr' : ''}" id="${id}" type="${type}" ${f.t === 'num' ? `inputmode="decimal" step="any" min="0" ${f.max ? `max="${f.max}"` : ''}` : ''} value="${esc(v === undefined || v === null ? '' : v)}" ${f.t === 'text' ? 'maxlength="200"' : ''}></div>`;
+}
+function qReadForm(def) {
+  const o = {};
+  def.fields.forEach(f => {
+    if (f.t === 'issues') return;
+    if (f.t === 'chk') { const c = $(`input[name="qf_${f.k}"]:checked`); o[f.k] = c ? c.value : ''; }
+    else if (f.t === 'multi') o[f.k] = $$(`[data-multi="${f.k}"]`).filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.v);
+    else { const el = $('#qf_' + f.k); o[f.k] = el ? (f.t === 'num' && el.value !== '' ? Number(el.value) : el.value.trim()) : ''; }
+  });
+  return o;
+}
+/** same rule as the server: completeness of the applicable fields + required check */
+function qFormCheck(def, d, strict) {
+  const stages = Array.isArray(d.stages) ? d.stages : [];
+  let filled = 0, total = 0, miss = '';
+  def.fields.forEach(f => {
+    if (f.t === 'issues' || (f.g && !stages.includes(f.g))) return;
+    const v = d[f.k], empty = v === '' || v === undefined || v === null || (Array.isArray(v) && !v.length);
+    total++; if (!empty) filled++;
+    if (strict && f.req && empty && !miss) miss = LANG === 'ar' ? f.ar : f.en;
+  });
+  return { miss, p: total ? Math.round(filled / total * 100) : 100 };
+}
+function qCubeCalc(d) {
+  const a = ['r1', 'r2', 'r3'].map(k => Number(d[k])).filter(x => x > 0), f = Number(d.fcu) || 0;
+  if (!a.length || !f) return null;
+  const m = a.reduce((x, y) => x + y, 0) / a.length, mn = Math.min(...a);
+  let r = '';
+  if (d.age === '28' || d.age === '56') r = (m >= f && mn >= 0.9 * f) ? 'Pass' : 'Fail';
+  else if (d.age === '7') r = m >= 0.65 * f ? 'Pass' : 'Low (early warning)';
+  return { m: Math.round(m * 10) / 10, r };
+}
+/** shared modal for logging a task (existing or new unplanned) */
+function openTaskLog(id, preType) {
+  const D = S.Q.d, cur = id ? D.tasks.find(x => x.id === id) : null;
+  if (id && !cur) return;
+  const isNew = !cur;
+  let def = cur ? cur._t : (QU.type(preType) || D.types[0]);
+  if (!def) { toast('Unknown task type', 'err'); return; }
+  const QF = { issues: [] };
+  const d0 = cur ? (cur._d || {}) : {};
+  const head = isNew ? `<div class="fgrid" style="margin-bottom:12px">
+      <div class="field span3"><label for="qType" class="req">${t('qType')}</label><select class="input" id="qType">${D.types.map(x => `<option value="${x.code}" ${x.code === def.code ? 'selected' : ''}>${QT_ICON[x.code] || ''} ${esc(QU.lbl(x))}</option>`).join('')}</select></div>
+      <div class="field"><label for="qTitle">${t('qTitleF')}</label><input class="input" id="qTitle" maxlength="200"></div>
+      <div class="field"><label for="qPkg">${t('qPkg')}</label><input class="input" id="qPkg" list="qPkgL" maxlength="40"></div>
+      <div class="field"><label for="qBld">${t('qBld')}</label><input class="input" id="qBld" list="qBldL" maxlength="160"></div>
+      <div class="field span3"><label for="qRef">${t('qRef')}</label><input class="input" id="qRef" maxlength="120"></div>
+      <datalist id="qPkgL">${QU.pkgs().map(p => `<option value="${esc(p)}">`).join('')}</datalist><datalist id="qBldL">${QU.blds().map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>`
+    : `<div class="detail-grid" style="margin-bottom:12px"><div class="span2"><span>${t('qType')}</span>${QT_ICON[def.code] || ''} ${esc(QU.lbl(def))}${cur.title && cur.title !== def.en ? ' — ' + esc(cur.title) : ''}</div>
+      <div><span>${t('qDue')}</span><span class="ltr">${esc(cur.due || '—')}</span></div><div><span>${t('qEng')}</span>${esc(cur.engineer)}</div>
+      ${cur.pkg || cur.building ? `<div><span>${t('qBld')}</span>${esc([cur.pkg, cur.building].filter(Boolean).join(' · '))}</div>` : ''}${cur.ref ? `<div><span>${t('qRef')}</span>${esc(cur.ref)}</div>` : ''}<div>${QU.pl(cur)}</div></div>`;
+  const st0 = cur && QU.logged(cur) ? cur.status : 'Done';
+  const body = () => `<div class="fgrid">
+      <div class="field span3"><label class="req">${t('qStatus')}</label><div class="seg">${Q_LOGGED.map(s => `<input type="radio" name="qSt" id="qSt_${s.replace(/\s/g, '')}" value="${s}" ${s === st0 ? 'checked' : ''}><label for="qSt_${s.replace(/\s/g, '')}">${t(s)}</label>`).join('')}</div></div>
+      <div class="field"><label for="qExec" class="req">${t('qExec')}</label><input class="input ltr" type="date" id="qExec" value="${esc((cur && cur.execDate) || (isNew ? Calc.todayStr() : (S.Q.day || Calc.todayStr())))}" max="${Calc.todayStr()}"></div>
+      <div class="field"><label for="qShiftF">${t('qShift')}</label><select class="input" id="qShiftF"><option value="Day">${t('qDay')}</option><option value="Night" ${cur && cur.shift === 'Night' ? 'selected' : ''}>${t('qNight')}</option></select></div>
+      <div class="field" style="justify-content:flex-end"><span class="achip green" id="qCompl" style="align-self:flex-start"></span></div>
+      <div class="fsec">${QT_ICON[def.code] || ''} ${esc(QU.lbl(def))}${def.code === 'WEEKLY' ? `<button class="btn sec sm" type="button" id="qAutoW">${t('qAutoWeek')}</button>` : ''}</div>
+      ${def.fields.map(f => qFieldHtml(f, d0[f.k])).join('')}
+      ${def.code === 'CUBE' ? `<div class="span3 fhint" id="qCube"></div>` : ''}
+      ${!def.fields.some(f => f.t === 'issues') ? `<div class="span3" data-fk="issues"><div class="fsec">${t('qIssues').replace('⚠️ ', '')}<small id="qIssCnt"></small></div><div id="qIssList" class="res-list" style="max-height:none"></div><button class="btn sec sm" type="button" id="qIssAdd" style="margin-top:6px">${t('qIssAdd')}</button></div>` : ''}
+      <div class="field span3"><label for="qNotes" id="qNotesL">${t('qNotes')}</label><textarea class="input" id="qNotes" maxlength="1500" style="min-height:70px">${esc(cur ? cur.notes : '')}</textarea></div>
+      <div class="login-msg span3" id="qMsg" role="alert" style="text-align:start"></div></div>`;
+  openModal(isNew ? t('qAddTask').replace('＋ ', '') : t('qRecord').replace('✍️ ', '') + ' — ' + (cur.id), head + `<div id="qfBody">${body()}</div>`,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="qGo">${t('qSave')}</button>`);
+  $('#overlay .modal').classList.add('wide');
+  const wire = () => {
+    const upd = () => {
+      const d = qReadForm(def), st = ($('input[name="qSt"]:checked') || {}).value;
+      const stages = d.stages || [];
+      $$('#qfBody [data-g]').forEach(el => el.classList.toggle('hidden', !stages.includes(el.dataset.g)));
+      $('#qCompl').textContent = t('qCompl', { p: qFormCheck(def, d, false).p });
+      $('#qNotesL').textContent = st === 'Not done' ? t('qNotesReq') : t('qNotes'); $('#qNotesL').classList.toggle('req', st === 'Not done');
+      if (def.code === 'CUBE') {
+        const c = qCubeCalc(d), sel = $('#qf_result');
+        $('#qCube').textContent = c ? t('qCubeCalc', { m: c.m, r: c.r ? QU.optL(def.fields.find(x => x.k === 'result'), c.r) : '—' }) : '';
+        // follow the calculation until the engineer picks a result himself
+        if (c && c.r && (!sel.value || sel.value === QF.autoRes)) { sel.value = c.r; QF.autoRes = c.r; }
+      }
+    };
+    $('#qfBody').addEventListener('input', upd); $('#qfBody').addEventListener('change', upd);
+    $$('#qfBody [data-multi]').forEach(b => b.addEventListener('click', () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); upd(); }));
+    const drawIss = () => {
+      const box = $('#qIssList'); if (!box) return;
+      box.innerHTML = QF.issues.map((x, i) => `<div style="background:#f5f7fa;display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div>${QU.sev(x.severity)} <b>${esc(qCatL(x.category))}</b> — ${esc(x.description)}${x.location ? ' · 📍' + esc(x.location) : ''}${x.target ? ' · ⏱ ' + esc(x.target) : ''}</div><button class="btn sec sm" type="button" data-irm="${i}">${t('qRemove')}</button></div>`).join('');
+      $('#qIssCnt').textContent = QF.issues.length ? t('qIssNew', { n: QF.issues.length }) : '';
+      $$('[data-irm]', box).forEach(b => b.addEventListener('click', () => { QF.issues.splice(+b.dataset.irm, 1); drawIss(); }));
+      if (cur && (D.issBy[cur.id] || []).length) box.insertAdjacentHTML('afterbegin', (D.issBy[cur.id] || []).map(x => `<div style="background:#eef1f5">${QU.sev(x.severity)} ${esc(x.description)} · ${QU.st(x.status)} <span class="mono">${esc(x.id)}</span></div>`).join(''));
+    };
+    const ia = $('#qIssAdd'); if (ia) ia.addEventListener('click', () => qIssueInline(x => { QF.issues.push(x); drawIss(); }));
+    drawIss();
+    const aw = $('#qAutoW'); if (aw) aw.addEventListener('click', () => {
+      const ws = $('#qf_weekStart').value || weekStartStr(Calc.todayStr()); $('#qf_weekStart').value = ws;
+      $('#qf_highlights').value = qcWeekHighlights(ws); upd();
+    });
+    upd();
+  };
+  wire();
+  if (isNew) $('#qType').addEventListener('change', e => { def = QU.type(e.target.value); $('#qfBody').innerHTML = body(); QF.issues = []; wire(); });
+  $('#qGo').addEventListener('click', async () => {
+    const b = $('#qGo'); if (b.disabled) return;
+    const st = ($('input[name="qSt"]:checked') || {}).value, d = qReadForm(def), notes = $('#qNotes').value.trim(), ex = $('#qExec').value;
+    const chk = qFormCheck(def, d, st !== 'Not done');
+    if (!st || !Calc.parse(ex)) { $('#qMsg').textContent = t('qReqd'); return; }
+    if (chk.miss) { $('#qMsg').textContent = t('qReqd') + ' — ' + chk.miss; return; }
+    if (st === 'Not done' && !notes) { $('#qMsg').textContent = t('qNotesReq'); $('#qNotes').focus(); return; }
+    const log = { status: st, execDate: ex, shift: $('#qShiftF').value, details: d, notes, issues: QF.issues };
+    b.disabled = true; b.textContent = t('qSaving'); $('#overlay').dataset.locked = '1';
+    try {
+      if (isNew) await qSend({ fn: 'qcSaveTask', type: def.code, title: $('#qTitle').value.trim(), pkg: $('#qPkg').value.trim(), building: $('#qBld').value.trim(), ref: $('#qRef').value.trim(), due: ex, log });
+      else await qSend(Object.assign({ fn: 'qcLogTask', id: cur.id }, log));
+      delete $('#overlay').dataset.locked; closeModal(); qAfterWrite();
+    } catch (e) {
+      if (e && e.handled) return;
+      const ov = $('#overlay'); if (ov) delete ov.dataset.locked;
+      $('#qMsg').textContent = errMsg(e); b.disabled = false; b.textContent = t('qSave');
+    }
+  });
+}
+/** small inline sub-form (inside the log modal) for one issue */
+function qIssueInline(done, preset) {
+  const box = $('#qIssAdd'); if (!box || $('#qIssForm')) return;
+  box.insertAdjacentHTML('beforebegin', `<div id="qIssForm" class="fgrid" style="background:#fff8ee;border:1px solid #f3d3a8;border-radius:12px;padding:10px;margin-top:6px">${qIssueFields(preset)}
+    <div class="span3" style="display:flex;gap:8px"><button class="btn sm" type="button" id="qiOk">＋ ${t('qIssAdd').replace('＋ ', '')}</button><button class="btn sec sm" type="button" id="qiNo">${t('cancel')}</button></div></div>`);
+  box.classList.add('hidden'); $('#qiDesc').focus();
+  const close = () => { $('#qIssForm').remove(); box.classList.remove('hidden'); };
+  $('#qiNo').addEventListener('click', close);
+  $('#qiOk').addEventListener('click', () => { const x = qIssueRead(); if (!x.description) { $('#qiDesc').focus(); return; } done(x); close(); });
+}
+function qIssueFields(p) {
+  p = p || {};
+  return `<div class="field"><label for="qiCat">${t('qIssCat')}</label>${qSel('qiCat', (S.Q.d.issueCats || ['Other']).map(c => [c, qCatL(c)]), p.category || 'Workmanship')}</div>
+    <div class="field"><label for="qiSev">${t('qIssSev')}</label>${qSel('qiSev', ['Minor', 'Major', 'Critical'].map(x => [x, t(x)]), p.severity || 'Minor')}</div>
+    <div class="field"><label for="qiLoc">${t('qIssLoc')}</label><input class="input" id="qiLoc" maxlength="160" value="${esc(p.location || '')}"></div>
+    <div class="field span3"><label for="qiDesc" class="req">${t('qIssDesc')}</label><textarea class="input" id="qiDesc" maxlength="800" style="min-height:60px">${esc(p.description || '')}</textarea></div>
+    <div class="field span2"><label for="qiAct">${t('qIssAct')}</label><input class="input" id="qiAct" maxlength="400" value="${esc(p.action || '')}"></div>
+    <div class="field"><label for="qiResp">${t('qIssResp')}</label><input class="input" id="qiResp" maxlength="120" value="${esc(p.responsible || '')}"></div>
+    <div class="field"><label for="qiTgt">${t('qIssTgt')}</label><input class="input ltr" type="date" id="qiTgt" value="${esc(p.target || '')}"></div>
+    <div class="field"><label for="qiNcr">${t('qIssNcr')}</label><input class="input" id="qiNcr" maxlength="40" value="${esc(p.ncr || '')}"></div>`;
+}
+function qIssueRead() { return { category: $('#qiCat').value, severity: $('#qiSev').value, location: $('#qiLoc').value.trim(), description: $('#qiDesc').value.trim(), action: $('#qiAct').value.trim(), responsible: $('#qiResp').value.trim(), target: $('#qiTgt').value, ncr: $('#qiNcr').value.trim() }; }
+
+/* ---------- document review form (log / new unplanned / admin assign) ---------- */
+function openDocForm(id, mode) {
+  const D = S.Q.d, cur = id ? D.docs.find(x => x.id === id) : null;
+  const assign = mode === 'assign', isNew = !cur, admin = S.role === 'admin';
+  let def = cur ? cur._t : D.docTypes[0];
+  const hdr = (isNew || (assign && admin)) ? `<div class="fgrid" style="margin-bottom:12px">
+      <div class="field"><label for="dType" class="req">${t('qDocType')}</label><select class="input" id="dType">${D.docTypes.map(x => `<option value="${x.code}" ${def && x.code === def.code ? 'selected' : ''}>${esc(QU.lbl(x))}</option>`).join('')}</select></div>
+      <div class="field"><label for="dRef" class="req">${t('qRefNo')}</label><input class="input ltr" id="dRef" maxlength="80" value="${esc(cur ? cur.refNo : '')}"></div>
+      <div class="field"><label for="dRev">${t('qRev')}</label><input class="input ltr" id="dRev" maxlength="10" value="${esc(cur ? cur.rev : '')}"></div>
+      <div class="field span3"><label for="dTitle">${t('qDocTitle')}</label><input class="input" id="dTitle" maxlength="200" value="${esc(cur ? cur.title : '')}"></div>
+      <div class="field"><label for="dPkg">${t('qPkg')}</label><input class="input" id="dPkg" list="qPkgL" maxlength="40" value="${esc(cur ? cur.pkg : '')}"></div>
+      <div class="field"><label for="dBld">${t('qBld')}</label><input class="input" id="dBld" maxlength="160" value="${esc(cur ? cur.building : '')}"></div>
+      <div class="field"><label for="dFrom">${t('qFrom')}</label><input class="input" id="dFrom" maxlength="120" value="${esc(cur ? cur.from : '')}"></div>
+      <div class="field"><label for="dRecv">${t('qRecv')}</label><input class="input ltr" type="date" id="dRecv" value="${esc(cur ? cur.received : Calc.todayStr())}" max="${Calc.todayStr()}"></div>
+      ${assign ? `<div class="field"><label for="dEng" class="req">${t('qEng')}</label>${qSel('dEng', QU.engs(), cur ? cur.engineer : '', t('choose'))}</div>
+        <div class="field"><label for="dDue">${t('qDue')}</label><input class="input ltr" type="date" id="dDue" value="${esc(cur ? cur.due : '')}"><small class="fhint" id="dSla"></small></div>` : ''}
+      <datalist id="qPkgL">${QU.pkgs().map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>`
+    : `<div class="detail-grid" style="margin-bottom:12px"><div class="span2"><span>${t('qDocType')}</span>${esc(QU.lbl(def))} — <b class="ltr">${esc(cur.refNo)}</b>${cur.rev ? ' Rev ' + esc(cur.rev) : ''}</div>
+      ${cur.title ? `<div class="span2"><span>${t('qDocTitle')}</span>${esc(cur.title)}</div>` : ''}<div><span>${t('qRecv')}</span><span class="ltr">${esc(cur.received)}</span></div><div><span>${t('qDue')}</span><span class="ltr">${esc(cur.due)}</span></div>
+      <div><span>${t('qEng')}</span>${esc(cur.engineer)}</div><div>${QU.pl(cur)}</div></div>`;
+  const checks = () => def.checks.map((c, j) => qFieldHtml({ k: 'c' + (j + 1), t: 'chk', en: c[0], ar: c[1] }, cur && cur._d && cur._d.checks ? cur._d.checks['c' + (j + 1)] : '')).join('');
+  const logPart = assign ? '' : `<div class="fgrid" id="dLog">
+      <div class="field"><label for="dDate" class="req">${t('qRevDate')}</label><input class="input ltr" type="date" id="dDate" value="${esc((cur && cur.reviewDate) || Calc.todayStr())}" max="${Calc.todayStr()}"></div>
+      <div class="field"><label for="dShift">${t('qShift')}</label><select class="input" id="dShift"><option value="Day">${t('qDay')}</option><option value="Night" ${cur && cur.shift === 'Night' ? 'selected' : ''}>${t('qNight')}</option></select></div>
+      <div class="field"><label for="dCode" class="req">${t('qCode')}</label><select class="input" id="dCode"><option value="">${t('choose')}</option>${['A', 'B', 'C', 'D', 'I'].map(c => `<option value="${c}" ${cur && cur.code === c ? 'selected' : ''}>${esc(QU.codeL(c))}</option>`).join('')}</select></div>
+      <div class="field"><label for="dCom">${t('qComments')}</label><input class="input ltr" type="number" min="0" inputmode="numeric" id="dCom" value="${esc(cur ? cur.comments : '')}"></div>
+      <div class="field"><label for="dMaj">${t('qMajor')}</label><input class="input ltr" type="number" min="0" inputmode="numeric" id="dMaj" value="${esc(cur ? cur.major : '')}"></div>
+      <div class="field span3"><label for="dSum" id="dSumL">${t('qSumm')}</label><textarea class="input" id="dSum" maxlength="1500" style="min-height:70px">${esc(cur ? cur.summary : '')}</textarea></div>
+      <div class="fsec" id="dChkT">✔ ${esc(QU.lbl(def))}</div><div class="span3 fgrid" id="dChecks" style="grid-template-columns:1fr">${checks()}</div>
+      <div class="field span3"><label for="dNotes">${t('qNotes')}</label><textarea class="input" id="dNotes" maxlength="1500" style="min-height:60px">${esc(cur ? cur.notes : '')}</textarea></div></div>`;
+  openModal(assign ? (cur ? t('qEdit') + ' — ' + cur.id : t('qAssignDoc').replace('＋ ', '')) : isNew ? t('qAddDoc').replace('＋ ', '') : t('qRecord').replace('✍️ ', '') + ' — ' + cur.id,
+    hdr + logPart + `<div class="login-msg" id="dMsg" role="alert" style="text-align:start"></div>`,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="dGo">${t('qSave')}</button>`);
+  $('#overlay .modal').classList.add('wide');
+  const slaHint = () => { const s = $('#dSla'); if (!s) return; const r = $('#dRecv').value || Calc.todayStr(); s.textContent = t('qSla', { d: QU.sla(def) }) + ' → ' + Calc.fmt(Calc.addDays(Calc.parse(r) || Calc.today(), QU.sla(def))); };
+  const codeHint = () => { const c = $('#dCode'); if (!c) return; const need = c.value === 'C' || c.value === 'D'; $('#dSumL').textContent = need ? t('qSummReq') : t('qSumm'); $('#dSumL').classList.toggle('req', need); };
+  if ($('#dType')) $('#dType').addEventListener('change', e => { def = QU.doc(e.target.value); slaHint(); if ($('#dChecks')) { $('#dChecks').innerHTML = checks(); $('#dChkT').textContent = '✔ ' + QU.lbl(def); } });
+  if ($('#dRecv')) $('#dRecv').addEventListener('change', slaHint);
+  if ($('#dCode')) $('#dCode').addEventListener('change', codeHint);
+  slaHint(); codeHint();
+  $('#dGo').addEventListener('click', async () => {
+    const b = $('#dGo'); if (b.disabled) return; const msg = $('#dMsg');
+    const head = $('#dType') ? { docType: $('#dType').value, refNo: $('#dRef').value.trim(), rev: $('#dRev').value.trim(), title: $('#dTitle').value.trim(), pkg: $('#dPkg').value.trim(), building: $('#dBld').value.trim(), from: $('#dFrom').value.trim(), received: $('#dRecv').value } : null;
+    if (head && !head.refNo) { msg.textContent = t('qReqd') + ' — ' + t('qRefNo'); return; }
+    let log = null;
+    if (!assign) {
+      const checksV = {}; def.checks.forEach((c, j) => { const x = $(`input[name="qf_c${j + 1}"]:checked`); checksV['c' + (j + 1)] = x ? x.value : ''; });
+      log = { reviewDate: $('#dDate').value, shift: $('#dShift').value, code: $('#dCode').value, comments: $('#dCom').value, major: $('#dMaj').value, summary: $('#dSum').value.trim(), checks: checksV, notes: $('#dNotes').value.trim() };
+      if (!log.code || !Calc.parse(log.reviewDate)) { msg.textContent = t('qReqd'); return; }
+      if ((log.code === 'C' || log.code === 'D') && !log.summary) { msg.textContent = t('qSummReq'); $('#dSum').focus(); return; }
+    }
+    if (assign && !$('#dEng').value) { msg.textContent = t('qReqd') + ' — ' + t('qEng'); return; }
+    b.disabled = true; b.textContent = t('qSaving'); $('#overlay').dataset.locked = '1';
+    try {
+      if (assign) await qSend(Object.assign({ fn: 'qcSaveDoc', id: cur ? cur.id : '', engineer: $('#dEng').value, due: $('#dDue').value }, head));
+      else if (isNew) await qSend(Object.assign({ fn: 'qcSaveDoc', log }, head));
+      else await qSend(Object.assign({ fn: 'qcLogDoc', id: cur.id }, log));
+      delete $('#overlay').dataset.locked; closeModal(); qAfterWrite();
+    } catch (e) {
+      if (e && e.handled) return;
+      const ov = $('#overlay'); if (ov) delete ov.dataset.locked;
+      msg.textContent = errMsg(e); b.disabled = false; b.textContent = t('qSave');
+    }
+  });
+}
+
+/* ---------- admin: assign tasks (one or many engineers, optional repeat) ---------- */
+function openAssignTask(id) {
+  const D = S.Q.d, cur = id ? D.tasks.find(x => x.id === id) : null;
+  const def0 = cur ? cur._t : D.types[0], td = Calc.todayStr();
+  openModal(cur ? t('qEdit') + ' — ' + cur.id : t('qAssign').replace('＋ ', ''), `<div class="fgrid">
+    <div class="field span3"><label for="aType" class="req">${t('qType')}</label><select class="input" id="aType">${D.types.map(x => `<option value="${x.code}" ${def0 && x.code === def0.code ? 'selected' : ''}>${QT_ICON[x.code] || ''} ${esc(QU.lbl(x))}</option>`).join('')}</select></div>
+    <div class="field span3"><label for="aTitle">${t('qTitleF')}</label><input class="input" id="aTitle" maxlength="200" value="${esc(cur && cur.title !== (cur._t || {}).en ? cur.title : '')}"></div>
+    ${cur ? `<div class="field"><label for="aEng1" class="req">${t('qEng')}</label>${qSel('aEng1', QU.engs(), cur.engineer)}</div>`
+      : `<div class="field span3"><label class="req">${t('qEngs')}</label><div class="ichips">${QU.engs().map(e => `<button type="button" class="chip" data-aeng="${esc(e)}" aria-pressed="false">${esc(e)}</button>`).join('')}</div></div>`}
+    <div class="field"><label for="aDue" class="req">${t('qDue')}</label><input class="input ltr" type="date" id="aDue" value="${esc(cur ? cur.due : td)}"></div>
+    ${cur ? '' : `<div class="field"><label for="aUntil">${t('qUntil')}</label><input class="input ltr" type="date" id="aUntil"></div>
+      <div class="field"><label for="aEvery">${t('qEvery')}</label><select class="input" id="aEvery"><option value="day">${t('qEveryDay')}</option><option value="week">${t('qEveryWeek')}</option></select></div>
+      <label class="chip span3" style="display:flex;align-items:center;gap:6px;justify-self:start"><input type="checkbox" id="aFri" checked> ${t('qSkipFri')}</label>`}
+    <div class="field"><label for="aPkg">${t('qPkg')}</label><input class="input" id="aPkg" list="qPkgL" maxlength="40" value="${esc(cur ? cur.pkg : '')}"></div>
+    <div class="field"><label for="aBld">${t('qBld')}</label><input class="input" id="aBld" list="qBldL" maxlength="160" value="${esc(cur ? cur.building : '')}"></div>
+    <div class="field"><label for="aPri">${t('qPriority')}</label>${qSel('aPri', ['Normal', 'High', 'Urgent'].map(x => [x, t(x)]), cur ? cur.priority || 'Normal' : 'Normal')}</div>
+    <div class="field span3"><label for="aRef">${t('qRef')}</label><input class="input" id="aRef" maxlength="120" value="${esc(cur ? cur.ref : '')}"></div>
+    <datalist id="qPkgL">${QU.pkgs().map(p => `<option value="${esc(p)}">`).join('')}</datalist><datalist id="qBldL">${QU.blds().map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+    <div class="span3 fhint" id="aCount"></div><div class="login-msg span3" id="aMsg" role="alert" style="text-align:start"></div></div>`,
+    `${cur && cur.status === 'Open' ? `<button class="btn sec" type="button" id="aCancel">${t('qCancelT')}</button>` : ''}${cur ? `<button class="btn sec" type="button" id="aDel">${t('qDelete')}</button>` : ''}<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="aGo">${t('qSave')}</button>`);
+  $('#overlay .modal').classList.add('wide');
+  const dates = () => {
+    const d0 = $('#aDue').value, u = $('#aUntil') ? $('#aUntil').value : '', step = $('#aEvery') && $('#aEvery').value === 'week' ? 7 : 1, out = [];
+    if (!Calc.parse(d0)) return out; out.push(d0);
+    if (u && u > d0) { let d = Calc.parse(d0); while (out.length < 62) { d = Calc.addDays(d, step); const s = Calc.fmt(d); if (s > u) break; if ($('#aFri').checked && d.getDay() === 5) continue; out.push(s); } }
+    return out;
+  };
+  const cnt = () => { if (cur) return; const n = $$('[data-aeng]').filter(b => b.getAttribute('aria-pressed') === 'true').length * dates().length; $('#aCount').textContent = t('qWillCreate', { n }); };
+  $$('[data-aeng]').forEach(b => b.addEventListener('click', () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); cnt(); }));
+  ['#aDue', '#aUntil', '#aEvery', '#aFri'].forEach(s => { const el = $(s); if (el) el.addEventListener('change', cnt); }); cnt();
+  const run = async (body, btn) => {
+    btn.disabled = true; $('#overlay').dataset.locked = '1';
+    try { await qSend(body); delete $('#overlay').dataset.locked; closeModal(); qAfterWrite(); }
+    catch (e) { if (e && e.handled) return; const ov = $('#overlay'); if (ov) delete ov.dataset.locked; $('#aMsg').textContent = errMsg(e); btn.disabled = false; }
+  };
+  if ($('#aCancel')) $('#aCancel').addEventListener('click', () => run({ fn: 'qcCancel', id: cur.id }, $('#aCancel')));
+  if ($('#aDel')) $('#aDel').addEventListener('click', () => { if (confirm(t('qDeleteQ', { id: cur.id }))) run({ fn: 'qcDelete', id: cur.id }, $('#aDel')); });
+  $('#aGo').addEventListener('click', () => {
+    const base = { fn: 'qcSaveTask', type: $('#aType').value, title: $('#aTitle').value.trim(), due: $('#aDue').value, pkg: $('#aPkg').value.trim(), building: $('#aBld').value.trim(), priority: $('#aPri').value, ref: $('#aRef').value.trim() };
+    if (!Calc.parse(base.due)) { $('#aMsg').textContent = t('qReqd') + ' — ' + t('qDue'); return; }
+    if (cur) return run(Object.assign(base, { id: cur.id, engineer: $('#aEng1').value }), $('#aGo'));
+    const engs = $$('[data-aeng]').filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.aeng);
+    if (!engs.length) { $('#aMsg').textContent = t('qReqd') + ' — ' + t('qEngs'); return; }
+    run(Object.assign(base, { engineers: engs, until: $('#aUntil').value, every: $('#aEvery').value, skipFri: $('#aFri').checked }), $('#aGo'));
+  });
+}
+
+/* ---------- WIR: create a request from the app ---------- */
+function wirTags(r) {
+  const tags = [];
+  if (r.planned === 'No') tags.push(`<span class="badge b-amb">${t('wUnplanned')}</span>`);
+  else if (r.planned === 'Yes') tags.push(`<span class="badge b-plan">${t('wPlanned')}</span>`);
+  if (r.assignedTo) tags.push(`<span class="badge b-grey">👤 ${esc(r.assignedTo)}</span>`);
+  return tags.length ? `<div class="achips" style="margin-top:4px">${tags.join('')}</div>` : '';
+}
+function openWirForm() {
+  const admin = S.role === 'admin', uniq = f => Calc.uniq(S.requests, f), engs = S.Q && S.Q.d ? QU.engs() : S.engineers;
+  openModal(t(admin ? 'wFormT' : 'wFormTU'), `<p class="fhint" style="margin-top:0">${t(admin ? 'wHelpA' : 'wHelpE')}</p><div class="fgrid">
+    <div class="field"><label for="wCode" class="req">${t('code')}</label><input class="input ltr" id="wCode" maxlength="60" autocomplete="off"></div>
+    <div class="field"><label for="wPkg">${t('package')}</label><input class="input" id="wPkg" list="wPkgL" maxlength="40"></div>
+    <div class="field"><label for="wBld">${t('building')}</label><input class="input" id="wBld" list="wBldL" maxlength="120"></div>
+    <div class="field span3"><label for="wDesc" class="req">${t('description')}</label><input class="input" id="wDesc" maxlength="300"></div>
+    <div class="field"><label for="wDisc">${t('discipline')}</label><input class="input" id="wDisc" list="wDiscL" maxlength="60"></div>
+    <div class="field"><label for="wRev">${t('rev')}</label><input class="input ltr" id="wRev" maxlength="10" value="0"></div>
+    <div class="field"><label for="wIn">${t('inDate')}</label><input class="input ltr" type="date" id="wIn" value="${Calc.todayStr()}" max="${Calc.todayStr()}"></div>
+    ${admin ? `<div class="field span3"><label for="wEng">${t('wAssigned')}</label>${qSel('wEng', engs, '', t('wNoEng'))}</div>` : ''}
+    <datalist id="wPkgL">${uniq('pkg').map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="wBldL">${uniq('building').map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="wDiscL">${uniq('discipline').map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="login-msg span3" id="wMsg" role="alert" style="text-align:start"></div></div>`,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="wGo">${t('qSave')}</button>`);
+  $('#overlay .modal').classList.add('wide');
+  $('#wGo').addEventListener('click', async () => {
+    const b = $('#wGo'); if (b.disabled) return;
+    const v = { fn: 'createRequest', code: $('#wCode').value.trim(), description: $('#wDesc').value.trim(), pkg: $('#wPkg').value.trim(), building: $('#wBld').value.trim(),
+      discipline: $('#wDisc').value.trim(), rev: $('#wRev').value.trim(), inDate: $('#wIn').value, assignedTo: admin ? $('#wEng').value : '' };
+    if (!v.code || !v.description) { $('#wMsg').textContent = t('qReqd'); return; }
+    if (S.requests.some(r => r.code.toLowerCase() === v.code.toLowerCase())) { $('#wMsg').textContent = LANG === 'ar' ? 'الكود ده موجود قبل كده' : 'This request code already exists'; return; }
+    b.disabled = true; b.textContent = t('qSaving'); $('#overlay').dataset.locked = '1';
+    try {
+      const r = await qSend(v);
+      delete $('#overlay').dataset.locked; closeModal(); toast(t('wCreated', { c: v.code }), 'ok');
+      if (S.demo) { S.requests.push(r.request); render(); } else loadData();
+    } catch (e) {
+      if (e && e.handled) return; const ov = $('#overlay'); if (ov) delete ov.dataset.locked;
+      $('#wMsg').textContent = errMsg(e); b.disabled = false; b.textContent = t('qSave');
+    }
+  });
+}
+
+/* ---------- details, check, issues, misc modals ---------- */
+function openQDetails(kind, id) {
+  const D = S.Q.d, r = (kind === 'doc' ? D.docs : D.tasks).find(x => x.id === id); if (!r) return;
+  const row = (l, v) => v === '' || v === null || v === undefined ? '' : `<div><span>${esc(l)}</span>${v}</div>`;
+  let body;
+  if (kind === 'task') {
+    const def = r._t, d = r._d || {};
+    const vals = def ? def.fields.filter(f => f.t !== 'issues').map(f => {
+      let v = d[f.k]; if (v === '' || v === undefined || (Array.isArray(v) && !v.length)) return '';
+      if (f.t === 'chk') v = v === 'NC' ? `<b style="color:var(--red)">${t('qNC')}</b>` : esc(t('q' + v));
+      else if (f.t === 'sel') v = esc(QU.optL(f, v)); else if (f.t === 'multi') v = esc(v.map(x => QU.optL(f, x)).join(' · ')); else v = esc(v);
+      return `<div class="${f.t === 'area' || f.t === 'chk' ? 'span2' : ''}"><span>${esc(LANG === 'ar' ? f.ar : f.en)}</span>${v}</div>`; }).join('') : '';
+    body = `<div class="detail-grid"><div class="span2"><span>${t('qType')}</span>${QT_ICON[def ? def.code : 'OTHER'] || ''} ${esc(QU.lbl(def) || r.type)}${r.title && def && r.title !== def.en ? ' — ' + esc(r.title) : ''}</div>
+      ${row(t('qEng'), esc(r.engineer))}${row(t('qDue'), `<span class="ltr">${esc(r.due)}</span>`)}${row(t('qStatus'), QU.st(r.status) + ' ' + QU.pl(r))}${row(t('qExec'), r.execDate ? `<span class="ltr">${esc(r.execDate)}</span> · ${t(r.shift === 'Night' ? 'qNight' : 'qDay')}` : '')}
+      ${row(t('qBld'), esc([r.pkg, r.building].filter(Boolean).join(' · ')))}${row(t('qRef'), esc(r.ref))}${d.avg !== undefined ? row('avg', esc(d.avg) + (d.calc ? ' → ' + esc(d.calc) : '')) : ''}${d.compliance !== undefined ? row('%', esc(d.compliance) + '%') : ''}
+      ${vals}${r.notes ? `<div class="span2"><span>${t('qNotes')}</span>${esc(r.notes)}</div>` : ''}${r.completeness !== '' ? row(t('qKCompl'), esc(r.completeness) + '%') : ''}
+      ${r.checkedBy ? `<div class="span2"><span>${t('qCheck')}</span>${esc(r.checkedBy)} · ${esc(r.score)}/5 ${r.checkNote ? '— ' + esc(r.checkNote) : ''}</div>` : ''}</div>
+      ${(D.issBy[r.id] || []).length ? `<h4>${t('qIssues')}</h4><div class="res-list" style="max-height:none">${D.issBy[r.id].map(x => `<div style="background:#f5f7fa">${QU.sev(x.severity)} ${esc(x.description)} · ${QU.st(x.status)}</div>`).join('')}</div>` : ''}`;
+  } else {
+    const def = r._t, d = r._d || {};
+    body = `<div class="detail-grid"><div class="span2"><span>${t('qDocType')}</span>${esc(QU.lbl(def))} — <b class="ltr">${esc(r.refNo)}</b>${r.rev ? ' Rev ' + esc(r.rev) : ''}</div>${r.title ? `<div class="span2"><span>${t('qDocTitle')}</span>${esc(r.title)}</div>` : ''}
+      ${row(t('qEng'), esc(r.engineer))}${row(t('qFrom'), esc(r.from))}${row(t('qRecv'), `<span class="ltr">${esc(r.received)}</span>`)}${row(t('qDue'), `<span class="ltr">${esc(r.due)}</span> (${t('qSla', { d: QU.sla(def) })})`)}
+      ${row(t('qStatus'), QU.st(r.status) + ' ' + QU.pl(r))}${row(t('qRevDate'), r.reviewDate ? `<span class="ltr">${esc(r.reviewDate)}</span> · ${QU.docLate(r) ? t('qLate') : t('qOnTime')}` : '')}
+      ${row(t('qCode'), r.code ? `<b>${esc(QU.codeL(r.code))}</b>` : '')}${row(t('qComments'), esc(r.comments) + (r.major !== '' ? ` (${esc(r.major)} ${t('qMajor')})` : ''))}
+      ${r.summary ? `<div class="span2"><span>${t('qSumm')}</span>${esc(r.summary)}</div>` : ''}
+      ${def && d.checks ? def.checks.map((c, j) => d.checks['c' + (j + 1)] ? `<div class="span2"><span>${esc(LANG === 'ar' ? c[1] : c[0])}</span>${d.checks['c' + (j + 1)] === 'NC' ? `<b style="color:var(--red)">${t('qNC')}</b>` : esc(t('q' + d.checks['c' + (j + 1)]))}</div>` : '').join('') : ''}
+      ${r.notes ? `<div class="span2"><span>${t('qNotes')}</span>${esc(r.notes)}</div>` : ''}
+      ${r.checkedBy ? `<div class="span2"><span>${t('qCheck')}</span>${esc(r.checkedBy)} · ${esc(r.score)}/5 ${r.checkNote ? '— ' + esc(r.checkNote) : ''}</div>` : ''}</div>`;
+  }
+  const admin = S.role === 'admin';
+  const foot = `${admin && (kind === 'task' || r.status === 'Open') ? `<button class="btn sec" type="button" id="dvEdit">✏️ ${t('wAssigned')}</button>` : ''}
+    ${admin && r.status === 'Open' && kind === 'doc' ? `<button class="btn sec" type="button" id="dvCancel">${t('qCancelT')}</button>` : ''}
+    ${S.role !== 'engineer' && (QU.logged(r) || r.status === 'Reviewed') ? `<button class="btn sec" type="button" id="dvCheck">${t('qCheck')}</button>` : ''}
+    <button class="btn" type="button" data-close>${t('close')}</button>`;
+  openModal(r.id, body, foot);
+  $('#overlay .modal').classList.add('wide');
+  if ($('#dvEdit')) $('#dvEdit').addEventListener('click', () => kind === 'task' ? openAssignTask(r.id) : openDocForm(r.id, 'assign'));
+  if ($('#dvCancel')) $('#dvCancel').addEventListener('click', async () => { try { await qSend({ fn: 'qcCancel', kind: 'doc', id: r.id }); closeModal(); qAfterWrite(); } catch (e) { if (!(e && e.handled)) toast(errMsg(e), 'err'); } });
+  if ($('#dvCheck')) $('#dvCheck').addEventListener('click', () => openQCheck(kind, r.id));
+}
+function openQCheck(kind, id) {
+  const D = S.Q.d, r = (kind === 'doc' ? D.docs : D.tasks).find(x => x.id === id); if (!r) return;
+  openModal(t('qCheckT') + ' — ' + r.id, `<div class="confirm-box">${esc(kind === 'doc' ? QU.lbl(r._t) + ' ' + r.refNo : QU.lbl(r._t))} · ${esc(r.engineer)} · ${QU.st(r.status)}</div>
+    <div class="field"><label class="req">${t('qScore')}</label><div class="seg" style="grid-template-columns:repeat(5,1fr)">${[1, 2, 3, 4, 5].map(n => `<input type="radio" name="qSc" id="qSc${n}" value="${n}" ${Number(r.score) === n ? 'checked' : ''}><label for="qSc${n}">${n}</label>`).join('')}</div></div>
+    <div class="field" style="margin-top:12px"><label for="qScN">${t('qCheckNote')}</label><textarea class="input" id="qScN" maxlength="500">${esc(r.checkNote || '')}</textarea></div>
+    <div class="login-msg" id="qScM" role="alert" style="text-align:start"></div>`,
+    `${S.role === 'admin' && r.checkedBy ? `<button class="btn sec" type="button" id="qScU">${t('qUndoCheck')}</button>` : ''}<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="qScGo">${t('qSave')}</button>`);
+  const go = async body => { try { await qSend(Object.assign({ fn: 'qcCheck', kind, id }, body)); closeModal(); qAfterWrite(); } catch (e) { if (!(e && e.handled)) $('#qScM').textContent = errMsg(e); } };
+  $('#qScGo').addEventListener('click', () => { const s = ($('input[name="qSc"]:checked') || {}).value; if (!s) { $('#qScM').textContent = t('qReqd'); return; } go({ score: +s, note: $('#qScN').value.trim() }); });
+  if ($('#qScU')) $('#qScU').addEventListener('click', () => go({ undo: true }));
+}
+function openIssueNew() {
+  openModal(t('qAddIssue').replace('＋ ', ''), `<div class="fgrid">${qIssueFields()}
+    <div class="field"><label for="qiPkg">${t('qPkg')}</label><input class="input" id="qiPkg" list="qPkgL" maxlength="40"></div><div class="field"><label for="qiBld">${t('qBld')}</label><input class="input" id="qiBld" maxlength="160"></div>
+    <div class="field"><label for="qiDate">${t('date')}</label><input class="input ltr" type="date" id="qiDate" value="${Calc.todayStr()}" max="${Calc.todayStr()}"></div>
+    <datalist id="qPkgL">${QU.pkgs().map(p => `<option value="${esc(p)}">`).join('')}</datalist><div class="login-msg span3" id="qiMsg" role="alert" style="text-align:start"></div></div>`,
+    `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="qiGo">${t('qSave')}</button>`);
+  $('#overlay .modal').classList.add('wide');
+  $('#qiGo').addEventListener('click', async () => {
+    const x = Object.assign(qIssueRead(), { fn: 'qcSaveIssue', pkg: $('#qiPkg').value.trim(), building: $('#qiBld').value.trim(), date: $('#qiDate').value });
+    if (!x.description) { $('#qiMsg').textContent = t('qReqd'); return; }
+    try { await qSend(x); closeModal(); qAfterWrite(); } catch (e) { if (!(e && e.handled)) $('#qiMsg').textContent = errMsg(e); }
+  });
+}
+function openIssueClose(id, reopen) {
+  if (reopen) { qSend({ fn: 'qcCloseIssue', id, reopen: true }).then(() => qAfterWrite()).catch(e => { if (!(e && e.handled)) toast(errMsg(e), 'err'); }); return; }
+  qPrompt(t('qCloseIss') + ' — ' + id, `<div class="field"><label for="icD" class="req">${t('qCloseDate')}</label><input class="input ltr" type="date" id="icD" value="${Calc.todayStr()}" max="${Calc.todayStr()}"></div>
+    <div class="field" style="margin-top:10px"><label for="icN">${t('qCloseNote')}</label><textarea class="input" id="icN" maxlength="500"></textarea></div>
+    <div class="field" style="margin-top:10px"><label for="icR">${t('qIssNcr')}</label><input class="input" id="icR" maxlength="40"></div>`,
+    async () => { await qSend({ fn: 'qcCloseIssue', id, closedDate: $('#icD').value, closeNote: $('#icN').value.trim(), ncr: $('#icR').value.trim() }); qAfterWrite(); });
+}
+/** generic small form modal; fn throws to show an error */
+function qPrompt(title, html, fn) {
+  openModal(title, html + `<div class="login-msg" id="qpM" role="alert" style="text-align:start;margin-top:8px"></div>`, `<button class="btn sec" type="button" data-close>${t('cancel')}</button><button class="btn" type="button" id="qpGo">${t('qSave')}</button>`);
+  $('#qpGo').addEventListener('click', async () => {
+    const b = $('#qpGo'); if (b.disabled) return; b.disabled = true;
+    try { await fn(); closeModal(); } catch (e) { if (e && e.handled) return; $('#qpM').textContent = errMsg(e); b.disabled = false; }
+  });
+}
+function qShowPins(pins) {
+  if (!pins.length) { openModal(t('qGenPins'), `<div class="confirm-box">${t('qPinsNone')}</div>`, `<button class="btn" type="button" data-close>${t('close')}</button>`); return; }
+  const txt = pins.map(p => p.name + ' : ' + p.pin).join('\n');
+  openModal(t('qGenPins'), `<div class="confirm-box" style="background:var(--amber-bg)">⚠️ ${t('qPinsOnce')}</div><div class="tbl-wrap"><table class="rtable"><tbody>${pins.map(p => `<tr><td>${esc(p.name)}</td><td class="num"><b class="mono" style="font-size:1.2em">${esc(p.pin)}</b></td></tr>`).join('')}</tbody></table></div>`,
+    `<button class="btn sec" type="button" id="pcCsv">⬇ CSV</button><button class="btn sec" type="button" id="pcCopy">${t('qCopyAll')}</button><button class="btn" type="button" data-close>${t('close')}</button>`);
+  $('#pcCopy').addEventListener('click', () => copyText(txt));
+  $('#pcCsv').addEventListener('click', () => downloadCsv([['Engineer', 'PIN']].concat(pins.map(p => [p.name, "'" + p.pin])), 'WIR_PINs_' + Calc.todayStr() + '.csv'));
+}
+async function qLoadTeam() {
+  try { const r = await qSend({ fn: 'qcEngList' }); S.Q.team = { engineers: r.engineers || [], shared: !!r.shared }; }
+  catch (e) { if (e && e.handled) return; S.Q.team = { err: errMsg(e) }; }
+  if (S.view === 'qc' && S.Q.tab === 'team') renderQC();
+}
+
+/* ---------- period aggregation (daily / weekly reports + blocks in the existing reports) ---------- */
+function qcPeriod(from, to) {
+  const D = S.Q.d, inR = d => QU.inR(d, from, to), td = Calc.todayStr();
+  const logged = D.tasks.filter(r => QU.logged(r) && inR(r.execDate));
+  const planned = D.tasks.filter(r => r.planned !== 'No' && r.status !== 'Cancelled' && inR(r.due) && r.due <= td);
+  const missed = D.tasks.filter(r => (r.status === 'Not done' && inR(r.execDate)) || (QU.overdue(r, td) && r.due <= to));
+  const docsDone = D.docs.filter(r => r.status === 'Reviewed' && inR(r.reviewDate));
+  const docsLate = D.docs.filter(r => r.status === 'Open' && r.due && r.due < (to < td ? to : td) && (r.received || '') <= to);
+  const issNew = D.issues.filter(r => inR(r.date)), issClosed = D.issues.filter(r => r.status === 'Closed' && inR(r.closedDate));
+  const issLate = D.issues.filter(r => r.status === 'Open' && r.target && r.target < td);
+  const wirIn = S.requests.filter(r => Calc.inRange(r.inDate, from, to)), wirOut = S.requests.filter(r => Calc.isReplied(r) && Calc.inRange(r.outDate, from, to));
+  const pours = S.P && S.P.loaded ? S.P.pours.filter(p => pDone(p) && inR(p.pourDate)) : null;
+  const engs = [...new Set([...QU.engs(), ...logged.map(r => r.engineer), ...docsDone.map(r => r.engineer)])];
+  const by = engs.map(e => {
+    const n = x => qNorm(x) === qNorm(e);
+    const L2 = logged.filter(r => n(r.engineer)), P2 = planned.filter(r => n(r.engineer));
+    return { e, planned: P2.length, done: L2.filter(r => r.status === 'Done').length, part: L2.filter(r => r.status === 'Partly done').length, nd: L2.filter(r => r.status === 'Not done').length,
+      unpl: L2.filter(r => r.planned === 'No').length, docs: docsDone.filter(r => n(r.engineer)).length, wir: wirOut.filter(r => n(r.actionBy)).length,
+      iss: issNew.filter(r => n(r.engineer)).length, night: L2.filter(r => r.shift === 'Night').length + docsDone.filter(r => n(r.engineer) && r.shift === 'Night').length,
+      pours: pours ? pours.filter(p => n(p.engineer)).length : null, ex: P2.length ? Math.round(P2.reduce((a, r) => a + QU.credit(r), 0) / P2.length * 100) : null };
+  }).filter(x => x.planned || x.done || x.part || x.nd || x.docs || x.wir || x.iss || x.pours);
+  const byType = D.types.map(tp => ({ tp, n: logged.filter(r => r._t === tp).length, nc: logged.filter(r => r._t === tp && /Non-compliant|Fail|Unsatisfactory|Major issues|Still open/.test(r.result || '')).length })).filter(x => x.n);
+  const exec = planned.length ? Math.round(planned.reduce((a, r) => a + QU.credit(r), 0) / planned.length * 100) : null;
+  return { from, to, logged, planned, missed, docsDone, docsLate, issNew, issClosed, issLate, wirIn, wirOut, pours, by, byType, exec,
+    wirOs: S.requests.filter(Calc.isOut).length };
+}
+function qcKpis(p) {
+  return `<div class="kpis">${qKpi(t('qExecRate'), p.exec === null ? '—' : p.exec + '%', p.exec === null ? '' : p.exec >= 85 ? 'green' : p.exec >= 60 ? 'amber' : 'red', p.planned.length + ' ' + t('qKAssigned'))}
+    ${qKpi(t('qRepTasks'), p.logged.length, 'green', p.logged.filter(r => r.planned === 'No').length + ' ' + t('qKUnpl'))}${qKpi(t('qKDocs'), p.docsDone.length, '', p.docsLate.length ? p.docsLate.length + ' ' + t('qLate') : '')}
+    ${qKpi(t('qKIssNew'), p.issNew.length, p.issNew.some(r => r.severity !== 'Minor') ? 'amber' : '', p.issClosed.length + ' ' + t('qKIssClosed'))}
+    ${qKpi('WIR ' + t('IN') + ' / ' + t('OUT'), p.wirIn.length + ' / ' + p.wirOut.length, 'orange', p.wirOs + ' ' + t('Outstanding'))}
+    ${p.pours ? qKpi(t('qRepPours'), p.pours.length, '', pFmtN(p.pours.reduce((a, x) => a + (pNum(x.actualQty) || 0), 0)) + ' ' + t('m3')) : ''}</div>`;
+}
+function qcByEngTable(p) {
+  if (!p.by.length) return `<div class="state">${t('qNone')}</div>`;
+  return `<div class="tbl-wrap" style="box-shadow:none;border:1px solid var(--line)"><table class="rtable"><thead><tr><th>${t('qEng')}</th><th class="num">${t('qKAssigned')}</th><th class="num">${t('qKDone')}</th><th class="num">${t('qKPartly')}</th><th class="num">${t('qKNot')}</th><th class="num">${t('qKUnpl')}</th><th class="num">${t('qKDocs')}</th><th class="num">${t('qKWir')}</th>${p.pours ? `<th class="num">${t('qRepPours')}</th>` : ''}<th class="num">${t('qKIssNew')}</th><th class="num">🌙</th><th class="num">${t('qExecRate')}</th></tr></thead>
+    <tbody>${p.by.map(x => `<tr><td><b>${esc(x.e)}</b></td><td class="num">${x.planned}</td><td class="num">${x.done}</td><td class="num">${x.part}</td><td class="num">${x.nd ? `<span class="badge b-out">${x.nd}</span>` : 0}</td><td class="num">${x.unpl}</td><td class="num">${x.docs}</td><td class="num">${x.wir}</td>${p.pours ? `<td class="num">${x.pours}</td>` : ''}<td class="num">${x.iss}</td><td class="num">${x.night}</td><td class="num"><b>${x.ex === null ? '—' : x.ex + '%'}</b></td></tr>`).join('')}</tbody></table></div>`;
+}
+function qcReportBody(p, kind) {
+  const taskLine = r => `<li><b>${QT_ICON[r._t ? r._t.code : 'OTHER'] || ''} ${esc(QU.lbl(r._t))}</b> — ${esc(r.engineer)} · ${t(r.status)}${r.planned === 'No' ? ' · ' + t('qUnplanned') : ''}${r.shift === 'Night' ? ' · 🌙' : ''}${r.result ? ' · <b>' + esc(qResultLabel(r)) + '</b>' : ''}${r.summary ? `<div class="tiny">${esc(r.summary)}</div>` : ''}${r.notes && r.status !== 'Done' ? `<div class="tiny">✗ ${esc(r.notes)}</div>` : ''}</li>`;
+  const tasks = p.logged.slice().sort((a, b) => (a.execDate || '').localeCompare(b.execDate || '') || a.engineer.localeCompare(b.engineer));
+  const week = kind === 'week';
+  return `${qcKpis(p)}
+    <h4>${t('qByEng')}</h4>${qcByEngTable(p)}
+    ${week && p.byType.length ? `<h4>${t('qByType')}</h4><div class="tbl-wrap" style="box-shadow:none;border:1px solid var(--line)"><table class="rtable"><thead><tr><th>${t('qType')}</th><th class="num">${t('qTasks')}</th><th class="num">${t('qNC')}</th></tr></thead><tbody>${p.byType.map(x => `<tr><td>${QT_ICON[x.tp.code] || ''} ${esc(QU.lbl(x.tp))}</td><td class="num">${x.n}</td><td class="num">${x.nc ? `<span class="badge b-out">${x.nc}</span>` : 0}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <h4>${t('qRepTasks')} (${tasks.length})</h4>${tasks.length ? `<ul class="obs">${(week ? tasks.filter(r => r.status !== 'Done' || /Non|Fail|Unsat|Major|Still|Low|observ/i.test(r.result || '') || /NC:/.test(r.summary || '')).concat(tasks.length > 40 ? [] : tasks.filter(r => !(r.status !== 'Done' || /Non|Fail|Unsat|Major|Still|Low|observ/i.test(r.result || '') || /NC:/.test(r.summary || '')))) : tasks).map(taskLine).join('')}</ul>` : `<p>${t('none')}</p>`}
+    ${p.missed.length ? `<h4>⏰ ${t('qRepNotDone')} (${p.missed.length})</h4><ul class="obs">${p.missed.map(r => `<li>${esc(QU.lbl(r._t))} — ${esc(r.engineer)} · <span class="ltr">${esc(r.due)}</span> · ${t(r.status)}${r.notes ? ' — ' + esc(r.notes) : ''}</li>`).join('')}</ul>` : ''}
+    <h4>📑 ${t('qRepDocs')} (${p.docsDone.length})</h4>${p.docsDone.length ? `<ul class="obs">${p.docsDone.map(r => `<li><b class="ltr">${esc(r.refNo)}</b> ${esc(QU.lbl(r._t))}${r.title ? ' — ' + esc(r.title) : ''} · ${esc(r.engineer)} · <b>${esc(QU.codeL(r.code))}</b>${r.comments !== '' ? ' · ' + esc(r.comments) + ' ' + t('qComments').replace(/\s*\(.*\)/, '') : ''}${QU.docLate(r) ? ' · <span style="color:var(--red)">' + t('qLate') + '</span>' : ''}</li>`).join('')}</ul>` : `<p>${t('none')}</p>`}
+    ${p.docsLate.length ? `<h4>⏳ ${t('qRepOverDocs')} (${p.docsLate.length})</h4><ul class="obs">${p.docsLate.map(r => `<li><b class="ltr">${esc(r.refNo)}</b> ${esc(QU.lbl(r._t))} · ${esc(r.engineer)} · ${t('qDue')} <span class="ltr">${esc(r.due)}</span></li>`).join('')}</ul>` : ''}
+    <h4>⚠️ ${t('qRepIss')} (${p.issNew.length})</h4>${p.issNew.length ? `<ul class="obs">${p.issNew.map(r => `<li>${QU.sev(r.severity)} ${esc(qCatL(r.category))} — ${esc(r.description)}${r.building ? ' · ' + esc(r.building) : ''} · ${esc(r.engineer)} · ${QU.st(r.status)}</li>`).join('')}</ul>` : `<p>${t('none')}</p>`}
+    ${week && p.issLate.length ? `<h4>🚨 ${t('qRepOpenIss')} (${p.issLate.length})</h4><ul class="obs">${p.issLate.map(r => `<li>${QU.sev(r.severity)} ${esc(r.description)} · ${esc(r.responsible || r.engineer)} · <span class="ltr">${esc(r.target)}</span></li>`).join('')}</ul>` : ''}`;
+}
+function qcReportText(p, kind) {
+  const L2 = [`📋 *${t(kind === 'day' ? 'qRepDay' : 'qRepWeek')}*`, `📅 ${p.from}${p.from !== p.to ? ' → ' + p.to : ''}`, '',
+    `✅ ${t('qExecRate')}: ${p.exec === null ? '—' : p.exec + '%'} (${p.planned.length} ${t('qKAssigned')})`, `📝 ${t('qRepTasks')}: ${p.logged.length}`,
+    `📑 ${t('qKDocs')}: ${p.docsDone.length}${p.docsLate.length ? ' · ⏳ ' + p.docsLate.length + ' ' + t('qLate') : ''}`, `⚠️ ${t('qKIssNew')}: ${p.issNew.length} · ${t('qKIssClosed')}: ${p.issClosed.length}`,
+    `🔎 WIR: ${t('IN')} ${p.wirIn.length} | ${t('OUT')} ${p.wirOut.length} | ${t('Outstanding')} ${p.wirOs}`];
+  if (p.pours) L2.push(`🏗 ${t('qRepPours')}: ${p.pours.length} (${pFmtN(p.pours.reduce((a, x) => a + (pNum(x.actualQty) || 0), 0))} ${t('m3')})`);
+  L2.push('', `*${t('qByEng')}*`);
+  p.by.forEach(x => L2.push(`▪️ ${x.e}: ${t('qKDone')} ${x.done}${x.part ? ' + ' + x.part + ' ' + t('qKPartly') : ''}${x.nd ? ' | ' + t('qKNot') + ' ' + x.nd : ''} | ${t('qKDocs')} ${x.docs} | WIR ${x.wir}${x.ex !== null ? ' | ' + x.ex + '%' : ''}`));
+  const nc = p.logged.filter(r => /Non|Fail|Unsat|Major|Still/.test(r.result || ''));
+  if (nc.length) { L2.push('', `*${t('qNC')}*`); nc.forEach(r => L2.push(`❗ ${QU.lbl(r._t)} — ${r.engineer}: ${qResultLabel(r)}${r.summary ? ' — ' + r.summary.slice(0, 120) : ''}`)); }
+  if (p.missed.length) { L2.push('', `*${t('qRepNotDone')}*`); p.missed.forEach(r => L2.push(`⏰ ${QU.lbl(r._t)} — ${r.engineer} (${r.due})${r.notes ? ': ' + r.notes : ''}`)); }
+  return L2.join('\n');
+}
+/** text for the weekly report task ("fill from this week's data") */
+function qcWeekHighlights(ws) {
+  const we = Calc.fmt(Calc.addDays(Calc.parse(ws), 6)), p = qcPeriod(ws, we);
+  const lines = [`${ws} → ${we}`, `${t('qRepTasks')}: ${p.logged.length} (${t('qKDone')} ${p.logged.filter(r => r.status === 'Done').length}, ${t('qKPartly')} ${p.logged.filter(r => r.status === 'Partly done').length}, ${t('qKNot')} ${p.logged.filter(r => r.status === 'Not done').length})`];
+  if (p.exec !== null) lines.push(`${t('qExecRate')}: ${p.exec}%`);
+  p.byType.forEach(x => lines.push(`- ${QU.lbl(x.tp)}: ${x.n}${x.nc ? ' (' + x.nc + ' ' + t('qNC') + ')' : ''}`));
+  lines.push(`${t('qKDocs')}: ${p.docsDone.length}`, `WIR: ${t('IN')} ${p.wirIn.length} / ${t('OUT')} ${p.wirOut.length}`, `${t('qKIssNew')}: ${p.issNew.length} · ${t('qKIssClosed')}: ${p.issClosed.length} · ${t('qRepOpenIss')}: ${p.issLate.length}`);
+  return lines.join('\n');
+}
+
+/* ---------- night-shift report (overtime records from the Night Shift OT app + night work logged here) ---------- */
+function qNightView() {
+  const N = S.Q.night;
+  const bar = `<div class="toolbar card no-print"><div class="field" style="max-width:190px"><label for="nF">${t('qFromD')}</label><input class="input ltr" type="date" id="nF" value="${esc(N.from)}"></div>
+    <div class="field" style="max-width:190px"><label for="nT">${t('qToD')}</label><input class="input ltr" type="date" id="nT" value="${esc(N.to)}"></div>
+    <button class="btn navy" type="button" data-action="print" style="align-self:flex-end">🖨 ${t('print')}</button></div>`;
+  if (!N.recs) { if (!N.loading) setTimeout(qLoadNight, 0); return bar + (N.err ? `<div class="card state">${esc(N.err)}</div>` : `<div class="card state">${t('qNightLoad')}</div>`); }
+  const inR = d => QU.inR(d, N.from, N.to), D = S.Q.d;
+  const acts = [];
+  D.tasks.filter(r => QU.logged(r) && r.shift === 'Night' && inR(r.execDate)).forEach(r => acts.push({ e: r.engineer, d: r.execDate, txt: `${QT_ICON[r._t ? r._t.code : 'OTHER'] || ''} ${QU.lbl(r._t)} — ${t(r.status)}${r.result ? ' · ' + qResultLabel(r) : ''}${r.summary ? ' · ' + r.summary.slice(0, 100) : ''}` }));
+  D.docs.filter(r => r.status === 'Reviewed' && r.shift === 'Night' && inR(r.reviewDate)).forEach(r => acts.push({ e: r.engineer, d: r.reviewDate, txt: `📑 ${QU.lbl(r._t)} ${r.refNo} — ${QU.codeL(r.code)}` }));
+  (D.nightActions || []).filter(a => inR(a.date)).forEach(a => acts.push({ e: a.engineer, d: a.date, txt: `🔎 WIR ${a.code} — ${actShort(a.action)}` }));
+  D.issues.filter(r => r.shift === 'Night' && inR(r.date)).forEach(r => acts.push({ e: r.engineer, d: r.date, txt: `⚠️ ${r.description}` }));
+  if (S.P && S.P.loaded) S.P.pours.filter(p => pDone(p) && inR(p.pourDate) && p.engineer && p.start && (p.start >= '18:00' || (p.end && p.end <= '06:00'))).forEach(p => acts.push({ e: p.engineer, d: p.pourDate, txt: `🏗 ${p.element} — ${p.building} · ${pFmtN(p.actualQty)} ${t('m3')} (${p.start}–${p.end || '?'})` }));
+  const key = (e, d) => qNorm(e) + '#' + d, used = {};
+  const recs = N.recs.slice().sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+  const rows = recs.map(r => { const A = acts.filter(a => key(a.e, a.d) === key(r.name, r.date)); A.forEach(a => used[acts.indexOf(a)] = 1); return { r, A }; });
+  const orphan = acts.filter((a, i) => !used[i]);
+  const tot = recs.reduce((a, r) => a + (r.hours || 0), 0);
+  return bar + `<article class="report"><div class="rhead"><div><h2>${t('qRepNight')}</h2><div class="ltr" style="color:var(--muted);font-weight:700">${esc(N.from)} → ${esc(N.to)}</div></div><img src="${ICON_SVG_URI}" alt=""></div>
+    <div class="kpis">${qKpi(t('qNightRec'), recs.length, 'orange', tot + ' ' + t('qHours'))}${qKpi(t('qNightAct'), acts.length, 'green')}${qKpi(t('qNightNoAct'), rows.filter(x => !x.A.length).length, rows.some(x => !x.A.length) ? 'amber' : '')}</div>
+    ${rows.length ? `<div class="tbl-wrap" style="box-shadow:none;border:1px solid var(--line)"><table class="rtable"><thead><tr><th>${t('date')}</th><th>${t('qEng')}</th><th class="num">${t('qHours')}</th><th>${t('qPkg')}</th><th>${t('qOTst')}</th><th>${t('qNightAct')}</th></tr></thead><tbody>
+      ${rows.map(x => `<tr><td class="ltr">${esc(x.r.date)}</td><td><b>${esc(x.r.name)}</b></td><td class="num">${esc(x.r.hours)}</td><td>${esc(x.r.pkg)}</td><td>${esc(x.r.status)}</td>
+        <td>${x.A.length ? `<ul class="obs" style="margin:0">${x.A.map(a => `<li>${esc(a.txt)}</li>`).join('')}</ul>` : `<span class="achip amber">${t('qNightNoAct')}</span>`}${x.r.notes ? `<div class="tiny">📝 ${esc(x.r.notes)}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<div class="state">${t('qNone')}</div>`}
+    ${orphan.length ? `<h4>${t('qNightNoOT')} (${orphan.length})</h4><ul class="obs">${orphan.map(a => `<li><span class="ltr">${esc(a.d)}</span> · <b>${esc(a.e)}</b> — ${esc(a.txt)}</li>`).join('')}</ul>` : ''}</article>`;
+}
+function qBindNight() {
+  const ch = k => e => { if (Calc.parse(e.target.value)) { S.Q.night[k] = e.target.value; S.Q.night.recs = null; S.Q.night.err = null; renderQC(); } };
+  $('#nF').addEventListener('change', ch('from')); $('#nT').addEventListener('change', ch('to'));
+}
+async function qLoadNight() {
+  const N = S.Q.night; if (N.loading) return; N.loading = true;
+  try { const r = await qSend({ fn: 'qcNight', from: N.from, to: N.to }); N.recs = r.records || []; }
+  catch (e) { if (e && e.handled) return; N.err = errMsg(e); }
+  finally { N.loading = false; }
+  if (!S.P) loadPours().then(() => { if (S.view === 'qc' && S.Q.tab === 'reports') renderQC(); });
+  if (S.view === 'qc' && S.Q.tab === 'reports' && S.Q.rep.kind === 'night') renderQC();
+}
+
+/* ---------- performance appraisal ---------- */
+const QCOMP = [['plan', 'cPlan'], ['time', 'cTime'], ['quality', 'cQuality'], ['load', 'cLoad'], ['follow', 'cFollow'], ['init', 'cInit']];
+function qWeights() { return { plan: QU.cfg('W_PLAN', 25), time: QU.cfg('W_TIME', 20), quality: QU.cfg('W_QUALITY', 20), load: QU.cfg('W_LOAD', 15), follow: QU.cfg('W_FOLLOW', 10), init: QU.cfg('W_INIT', 10) }; }
+function qcAppraise(from, to) {
+  const D = S.Q.d, td = Calc.todayStr(), end = to < td ? to : td, inR = d => QU.inR(d, from, to), W = qWeights();
+  const tgt = QU.cfg('WIR_TARGET_DAYS', 3), minItems = QU.cfg('MIN_ITEMS', 10);
+  const names = [...new Set([...QU.engs(), ...D.tasks.map(r => r.engineer), ...D.docs.map(r => r.engineer)].filter(Boolean))];
+  const raw = names.map(name => {
+    const me = x => qNorm(x) === qNorm(name);
+    const T = D.tasks.filter(r => me(r.engineer) && r.status !== 'Cancelled'), Dc = D.docs.filter(r => me(r.engineer) && r.status !== 'Cancelled');
+    // 1) plan adherence — planned items due in the period (and already due)
+    const pT = T.filter(r => r.planned !== 'No' && inR(r.due) && r.due <= end), pD = Dc.filter(r => r.planned !== 'No' && inR(r.due) && r.due <= end);
+    const pW = S.requests.filter(r => me(r.assignedTo) && r.planned !== 'No' && Calc.inRange(r.inDate, from, to) && (Calc.isReplied(r) || (Calc.waitDays(r) || 0) > tgt));
+    let num = 0, den = 0;
+    pT.forEach(r => { const w = QU.wt(r._t); den += w; num += w * QU.credit(r); });
+    pD.forEach(r => { const w = QU.dwt(r._t); den += w; num += r.status === 'Reviewed' ? w : 0; });
+    pW.forEach(r => { den += 1; num += Calc.isReplied(r) ? 1 : 0; });
+    const plan = { s: den ? num / den * 100 : null, n: pT.length + pD.length + pW.length, ev: `${pT.length} ${t('qTasks')} · ${pD.length} ${t('qDocs').replace('📑 ', '')} · ${pW.length} WIR` };
+    // 2) timeliness — of completed work
+    const cT = T.filter(r => r.planned !== 'No' && (r.status === 'Done' || r.status === 'Partly done') && inR(r.execDate) && r.due);
+    const cD = Dc.filter(r => r.status === 'Reviewed' && inR(r.reviewDate) && r.due);
+    const cW = S.requests.filter(r => me(r.actionBy) && Calc.isReplied(r) && Calc.inRange(r.outDate, from, to) && Calc.replyDays(r) !== null);
+    const onT = cT.filter(r => r.execDate <= r.due).length + cD.filter(r => r.reviewDate <= r.due).length + cW.filter(r => Calc.replyDays(r) <= tgt).length, allT = cT.length + cD.length + cW.length;
+    const time = { s: allT ? onT / allT * 100 : null, n: allT, ev: `${onT}/${allT}` };
+    // 3) record quality — form completeness (+ manager scores)
+    const recs = T.filter(r => QU.logged(r) && inR(r.execDate)).concat(Dc.filter(r => r.status === 'Reviewed' && inR(r.reviewDate)));
+    const cm = Calc.mean(recs.map(r => qNum(r.completeness))), sc = recs.filter(r => qNum(r.score) !== null).map(r => qNum(r.score));
+    const quality = { s: cm === null ? null : sc.length ? 0.5 * cm + 0.5 * (Calc.mean(sc) / 5 * 100) : cm, n: recs.length, ev: `${cm === null ? '—' : Math.round(cm) + '%'}${sc.length ? ' · ' + n1(Calc.mean(sc)) + '/5 (' + sc.length + ')' : ''}` };
+    // 4) workload points (raw — normalised against the team below)
+    let pts = 0;
+    T.filter(r => (r.status === 'Done' || r.status === 'Partly done') && inR(r.execDate)).forEach(r => { pts += QU.wt(r._t) * QU.credit(r); });
+    Dc.filter(r => r.status === 'Reviewed' && inR(r.reviewDate)).forEach(r => { pts += QU.dwt(r._t); });
+    pts += cW.length * QU.cfg('WT_WIR', 1);
+    const nPours = S.P && S.P.loaded ? S.P.pours.filter(p => pDone(p) && me(p.engineer) && inR(p.pourDate)).length : 0;
+    pts += nPours * QU.cfg('WT_POURREG', 2);
+    // 5) follow-up & closure of issues raised
+    const I = D.issues.filter(r => me(r.engineer) && inR(r.date) && (r.status === 'Closed' || (r.target && r.target < td)));
+    let fs = 0; I.forEach(r => { if (r.status === 'Closed') fs += (!r.target || (r.closedDate || '') <= r.target) ? 1 : 0.5; });
+    const follow = { s: I.length ? fs / I.length * 100 : null, n: I.length, ev: `${I.filter(r => r.status === 'Closed').length}/${I.length}` };
+    // 6) initiative raw count
+    const initX = T.filter(r => r.planned === 'No' && QU.logged(r) && inR(r.execDate)).length + Dc.filter(r => r.planned === 'No' && inR(r.reviewDate)).length
+      + S.requests.filter(r => r.planned === 'No' && /engineer/i.test(r.source || '') && Calc.inRange(r.inDate, from, to) && me(r.assignedTo)).length + D.issues.filter(r => me(r.engineer) && inR(r.date)).length;
+    return { name, plan, time, quality, follow, pts, nPours, initX, items: plan.n + time.n + recs.length + I.length };
+  }).filter(x => x.items || x.pts || x.initX);
+  const medP = Calc.median(raw.map(x => x.pts).filter(x => x > 0)), medI = Calc.median(raw.map(x => x.initX));
+  const anyI = raw.some(x => x.initX > 0);
+  const gr = s => s === null ? '—' : s >= QU.cfg('GRADE_A', 90) ? t('gA') : s >= QU.cfg('GRADE_B', 75) ? t('gB') : s >= QU.cfg('GRADE_C', 60) ? t('gC') : s >= QU.cfg('GRADE_D', 50) ? t('gD') : t('gE');
+  const rows = raw.map(x => {
+    const load = { s: medP ? Math.min(100, 75 * x.pts / medP) : null, n: x.pts, ev: `${n1(x.pts)} pts${medP ? ' · median ' + n1(medP) : ''}${x.nPours ? ' · 🏗 ' + x.nPours : ''}` };
+    const init = { s: !anyI ? null : medI ? Math.min(100, 50 * x.initX / medI) : (x.initX ? 100 : 0), n: x.initX, ev: String(x.initX) + (medI ? ' · median ' + n1(medI) : '') };
+    const c = { plan: x.plan, time: x.time, quality: x.quality, load, follow: x.follow, init };
+    let sw = 0, sv = 0; QCOMP.forEach(([k]) => { if (c[k].s !== null && W[k] > 0) { sw += W[k]; sv += W[k] * c[k].s; } });
+    const total = sw ? sv / sw : null;
+    return { name: x.name, c, total, grade: gr(total), items: x.items, low: x.items < minItems };
+  }).sort((a, b) => (b.total === null ? -1 : b.total) - (a.total === null ? -1 : a.total));
+  return { rows, medP, medI };
+}
+function openAppraisalDetail(name) {
+  const A = S.Q.ap, res = qcAppraise(A.from, A.to), x = res.rows.find(r => r.name === name); if (!x) return;
+  const W = qWeights();
+  openModal(`${t('qAppraisal').replace('⭐ ', '')} — ${name}`, `<div class="confirm-box"><b class="ltr">${esc(A.from)} → ${esc(A.to)}</b> · ${t('qApTotal')}: <b>${x.total === null ? '—' : x.total.toFixed(1)}</b> · ${esc(x.grade)}${x.low ? ` · <span style="color:var(--amber)">⚠ ${t('qApLow')}</span>` : ''}</div>
+    <div class="tbl-wrap"><table class="rtable"><thead><tr><th></th><th class="num">%</th><th class="num">${t('qApTotal')}</th><th>${LANG === 'ar' ? 'الأساس' : 'Basis'}</th></tr></thead><tbody>
+    ${QCOMP.map(([k, l]) => `<tr><td><b>${t(l)}</b><div class="tiny">${t(l + 'H')}</div></td><td class="num">${W[k]}</td><td class="num"><b>${x.c[k].s === null ? '—' : Math.round(x.c[k].s)}</b></td><td class="tiny">${esc(x.c[k].ev)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="field" style="margin-top:12px"><label for="apC">${t('qApComment')}</label><textarea class="input" id="apC" maxlength="1500"></textarea></div><div class="login-msg" id="apM" role="alert" style="text-align:start"></div>`,
+    `<button class="btn sec" type="button" data-close>${t('close')}</button><button class="btn" type="button" id="apGo">${t('qApSave')}</button>`);
+  $('#overlay .modal').classList.add('wide');
+  $('#apGo').addEventListener('click', async () => {
+    const b = $('#apGo'); b.disabled = true;
+    const br = {}; QCOMP.forEach(([k]) => br[k] = { score: x.c[k].s === null ? null : Math.round(x.c[k].s * 10) / 10, weight: W[k], basis: x.c[k].ev });
+    try { await qSend({ fn: 'qcSaveAppraisal', engineer: name, from: A.from, to: A.to, score: x.total === null ? 0 : Math.round(x.total * 10) / 10, grade: x.grade, items: x.items, breakdown: JSON.stringify(br), comment: $('#apC').value.trim() }); closeModal(); qAfterWrite(); }
+    catch (e) { if (!(e && e.handled)) { $('#apM').textContent = errMsg(e); b.disabled = false; } }
+  });
+}
+
+/* ---------- QC blocks inside the existing daily summary and weekly / monthly report ---------- */
+function qcAppendBlock(from, to, title) {
+  const m = $('#main'); if (!m) return;
+  let box = $('#qcAppend'); if (!box) { box = document.createElement('div'); box.id = 'qcAppend'; box.style.marginTop = '18px'; (m.querySelector('article.report') || m).appendChild(box); }
+  box.dataset.from = from; box.dataset.to = to; box.dataset.title = title;
+  if (!S.Q || !S.Q.loaded) { box.innerHTML = `<h3 style="color:var(--navy)">📋 ${esc(title)}</h3>` + (S.Q && S.Q.err ? `<div class="card state">${esc(S.Q.err)}</div>` : skelRows(2)); if (!S.Q) loadQC(); return; }
+  const p = qcPeriod(from, to);
+  box.innerHTML = `<h3 style="color:var(--navy);margin:18px 0 10px">📋 ${esc(title)}</h3>${qcKpis(p)}${qcByEngTable(p)}
+    ${p.missed.length ? `<h4 style="color:var(--navy2)">⏰ ${t('qRepNotDone')} (${p.missed.length})</h4><ul class="obs">${p.missed.slice(0, 30).map(r => `<li>${esc(QU.lbl(r._t))} — ${esc(r.engineer)} · <span class="ltr">${esc(r.due)}</span> · ${t(r.status)}</li>`).join('')}</ul>` : ''}
+    <p class="no-print" style="margin-top:10px"><button class="btn sec sm" type="button" data-view="qc">${t('navQc')} ←</button></p>`;
+}
+function qcRefreshAppended() { const b = $('#qcAppend'); if (b && S.role && S.role !== 'engineer') qcAppendBlock(b.dataset.from, b.dataset.to, b.dataset.title); }
+renderSummary = (orig => function () { orig(); const d = S.sumDay || Calc.todayStr(); qcAppendBlock(d, d, t('navQc').replace('📋 ', '') + ' — ' + d); })(renderSummary);
+renderReports = (orig => function () { orig(); const pr = reportPeriod(); qcAppendBlock(pr.from, pr.to, t('navQc').replace('📋 ', '') + ' — ' + pr.from + ' → ' + pr.to); })(renderReports);
+
+/* ---------- login: name list for engineers ---------- */
+let loginNamesCache = null;
+async function loadLoginNames(force) {
+  if ((loginNamesCache && !force) || !apiUrl()) return;
+  try { const r = await api({ fn: 'loginNames' }); loginNamesCache = Array.isArray(r.names) ? r.names : []; } catch (e) { loginNamesCache = null; }
+  syncLoginRole();
+}
+function engLoginName() {
+  const w = $('#engNameWrap'); if (!w || w.classList.contains('hidden')) return '';
+  const sel = $('#engName'), txt = $('#engNameTxt');
+  return (!sel.classList.contains('hidden') ? sel.value : txt.value).trim();
+}
+function syncLoginRole() {
+  const role = ($('input[name="role"]:checked') || {}).value, eng = role === 'engineer';
+  $('#engNameWrap').classList.toggle('hidden', !eng || (!loginNamesCache && !store.get('wir_eng_name')));
+  $('#pwLabel').textContent = eng ? t('pwOrPin') : t('password');
+  const sel = $('#engName'), txt = $('#engNameTxt'), last = store.get('wir_eng_name') || '';
+  if (loginNamesCache && loginNamesCache.length) {
+    const cur = sel.value || last;
+    sel.innerHTML = `<option value="">${t('choose')}</option>` + loginNamesCache.map(n => `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    sel.classList.remove('hidden'); txt.classList.add('hidden');
+  } else { sel.classList.add('hidden'); txt.classList.remove('hidden'); if (!txt.value) txt.value = last; }
+}
+$$('input[name="role"]').forEach(r => r.addEventListener('change', () => { syncLoginRole(); if (r.value === 'engineer') loadLoginNames(); }));
+applyLang = (orig => function () { orig(); syncLoginRole(); })(applyLang);
+$('#saveUrlBtn').addEventListener('click', () => { loginNamesCache = null; loadLoginNames(); });
+
+/* ---------- module click wiring ---------- */
+document.addEventListener('click', e => {
+  if (!S.role) return;
+  const g = s => e.target.closest(s);
+  let el;
+  if ((el = g('[data-qtab]'))) { S.Q.tab = el.dataset.qtab; renderQC(); window.scrollTo(0, 0); return; }
+  if ((el = g('[data-qreload]'))) { loadQC(true); return; }
+  if ((el = g('[data-qnew]'))) {
+    const k = el.dataset.qnew;
+    if (k === 'wir') { openWirForm(); return; }
+    if (!S.Q || !S.Q.loaded) { toast(t('qLoading')); loadQC(); return; }
+    if (k === 'task') openTaskLog(null); else if (k === 'doc') openDocForm(null, 'new'); else if (k === 'assign') openAssignTask(null);
+    else if (k === 'assignDoc') openDocForm(null, 'assign'); else if (k === 'issue') openIssueNew();
+    return;
+  }
+  if ((el = g('[data-qlog]'))) { openTaskLog(el.dataset.qlog); return; }
+  if ((el = g('[data-qdoclog]'))) { openDocForm(el.dataset.qdoclog, 'log'); return; }
+  if ((el = g('[data-qview]'))) { const [k, id] = el.dataset.qview.split(':'); openQDetails(k, id); return; }
+  if ((el = g('[data-qcheck]'))) { const [k, id] = el.dataset.qcheck.split(':'); openQCheck(k, id); return; }
+  if ((el = g('[data-qclose]'))) { openIssueClose(el.dataset.qclose); return; }
+  if ((el = g('[data-qreopen]'))) { openIssueClose(el.dataset.qreopen, true); return; }
+  if ((el = g('[data-qap]'))) { openAppraisalDetail(el.dataset.qap); return; }
+});
+
+/* ---------- demo data (never sent anywhere) ---------- */
+function qcDemo() {
+  let seed = 41; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280, pick = a => a[Math.floor(rnd() * a.length)];
+  const engs = ['Ahmed Ali', 'Mona Samir', 'Karim Adel'], td = Calc.today(), types = QC_DEMO_TYPES(), docTypes = QC_DEMO_DOCS();
+  const tasks = [], docs = [], issues = [];
+  const pkgs = ['CP008', 'CP039', 'CP029'], blds = ['M01', 'M02', 'B11A', 'B12', 'S01'];
+  let n = 0;
+  for (let back = 20; back >= -3; back--) {
+    const day = Calc.fmt(Calc.addDays(td, -back)); if (Calc.addDays(td, -back).getDay() === 5) continue;
+    engs.forEach(e => {
+      const list = ['WALK'].concat(rnd() < .5 ? [pick(['POUR', 'CUBE', 'NCR', 'PLANT', 'AUDIT'])] : []);
+      if (Calc.addDays(td, -back).getDay() === 4 && e === 'Ahmed Ali') list.push('WEEKLY');
+      list.forEach(code => {
+        const tp = types.find(x => x.code === code), id = 'T-' + String(++n).padStart(5, '0'), r = { id, type: tp.en, title: tp.en, engineer: e, due: day, pkg: pick(pkgs), building: pick(blds), ref: code === 'POUR' ? 'PR-000' + (10 + n % 50) : '', priority: rnd() < .1 ? 'High' : 'Normal', planned: 'Yes', source: 'App', assignedBy: 'Admin', status: 'Open', execDate: '', shift: '', result: '', summary: '', completeness: '', notes: '', details: '', checkedBy: '', score: '', checkNote: '' };
+        if (back > 0 || (back === 0 && rnd() < .4)) {
+          const x = rnd(), st = x < (e === 'Karim Adel' ? .62 : .82) ? 'Done' : x < .92 ? 'Partly done' : 'Not done';
+          const late = rnd() < (e === 'Mona Samir' ? .05 : .2) ? 1 : 0;
+          const d = { result: (tp.fields.find(f => f.k === 'result') || { o: [['']] }).o[rnd() < .8 ? 0 : 1][0] };
+          tp.fields.forEach(f => { if (f.t === 'text' && f.req) d[f.k] = code + ' ref ' + n; if (f.t === 'multi' && f.req) d[f.k] = [f.o[0][0], f.o[1][0]]; if (f.t === 'chk' && rnd() < .85) d[f.k] = rnd() < .9 ? 'OK' : 'NC'; if (f.t === 'num' && (f.req || rnd() < .6)) d[f.k] = Math.round(10 + rnd() * 40); if (f.t === 'date' && f.req) d[f.k] = day; if (f.t === 'sel' && f.req && !d[f.k]) d[f.k] = f.o[0][0]; if (f.t === 'area' && (f.req || rnd() < .4)) d[f.k] = 'Checked as per ITP.'; });
+          if (code === 'CUBE') { d.fcu = 30; d.age = '28'; d.r1 = 31 + Math.round(rnd() * 6); d.r2 = 29 + Math.round(rnd() * 6); d.r3 = 30 + Math.round(rnd() * 5); const c = qCubeCalc(d); d.avg = c.m; d.calc = c.r; d.result = c.r; }
+          const chk = qFormCheck(tp, d, false);
+          Object.assign(r, { status: st, execDate: Calc.fmt(Calc.addDays(Calc.parse(day), late)), shift: rnd() < .12 ? 'Night' : 'Day', result: st === 'Not done' ? '' : d.result, details: JSON.stringify(d), completeness: st === 'Not done' ? 0 : Math.max(40, chk.p - (e === 'Karim Adel' ? 20 : 0)), summary: st === 'Not done' ? '' : (d.b_rebar === 'NC' ? 'NC: Rebar, spacing & cover vs drawings' : 'Checked'), notes: st === 'Not done' ? 'Pour postponed by contractor' : '' });
+          if (rnd() < .35) Object.assign(r, { checkedBy: 'Manager', score: e === 'Mona Samir' ? 5 : 3 + Math.round(rnd()), checked: day });
+          if (code === 'WALK' && rnd() < .5) { const iid = 'I-' + String(issues.length + 1).padStart(5, '0'), closed = rnd() < .6; issues.push({ id: iid, taskId: id, date: r.execDate, pkg: r.pkg, building: r.building, location: 'Grid ' + pick(['A', 'B', 'C']) + Math.ceil(rnd() * 9), category: pick(['Formwork', 'Reinforcement', 'Concrete', 'Housekeeping / protection', 'Finishes']), description: pick(['Formwork gap at column base', 'Insufficient rebar cover', 'Honeycomb at wall bottom', 'Debris in slab before pour', 'Plaster cracks']), severity: pick(['Minor', 'Minor', 'Major', 'Critical']), action: 'Contractor to rectify', responsible: 'Contractor', target: Calc.fmt(Calc.addDays(Calc.parse(r.execDate), 3)), status: closed ? 'Closed' : 'Open', closedDate: closed ? Calc.fmt(Calc.addDays(Calc.parse(r.execDate), Math.round(rnd() * 5))) : '', closeNote: closed ? 'Rectified and re-inspected' : '', ncr: '', engineer: e, shift: 'Day' }); }
+        }
+        tasks.push(r);
+      });
+    });
+    if (back > 0 && rnd() < .45) { const e = pick(engs), tp = types.find(x => x.code === 'OTHER'); tasks.push({ id: 'T-' + String(++n).padStart(5, '0'), type: tp.en, title: 'Site visit with client', engineer: e, due: day, pkg: pick(pkgs), building: pick(blds), ref: '', priority: 'Normal', planned: 'No', source: 'Engineer', assignedBy: e, status: 'Done', execDate: day, shift: 'Day', result: 'Satisfactory', summary: '', completeness: 100, notes: '', details: '{"desc":"Joint inspection","result":"Satisfactory"}', checkedBy: '', score: '', checkNote: '' }); }
+    if (back >= -2 && rnd() < .7) {
+      const dt = pick(docTypes), e = pick(engs), recv = day, due = Calc.fmt(Calc.addDays(Calc.parse(day), dt.sla)), done = back > dt.sla - 1 || rnd() < .4, rd = Calc.fmt(Calc.addDays(Calc.parse(day), Math.round(rnd() * (dt.sla + 2))));
+      docs.push({ id: 'D-' + String(docs.length + 1).padStart(5, '0'), docType: dt.en, refNo: dt.code + '-' + pick(pkgs) + '-0' + (100 + docs.length), title: pick(['Stair details', 'Waterproofing', 'Block work', 'Ready-mix concrete', 'Rebar couplers']), rev: '0', pkg: pick(pkgs), building: pick(blds), from: 'Contractor', received: recv, engineer: e, due, planned: rnd() < .85 ? 'Yes' : 'No', source: 'App', assignedBy: 'Admin', status: done && rd <= Calc.todayStr() ? 'Reviewed' : 'Open', reviewDate: done && rd <= Calc.todayStr() ? rd : '', shift: 'Day', code: done ? pick(['A', 'B', 'B', 'C', 'D']) : '', comments: done ? Math.round(rnd() * 8) : '', major: done ? Math.round(rnd() * 2) : '', summary: 'See marked-up copy', completeness: done ? 80 + Math.round(rnd() * 20) : '', notes: '', details: '{"checks":{"c1":"OK","c2":"OK","c3":"NC"}}', checkedBy: '', score: '', checkNote: '' });
+    }
+  }
+  return { types, docTypes, engineers: engs, me: S.role === 'engineer' ? S.user : '', tasks: S.role === 'engineer' ? tasks.filter(r => r.engineer === S.user) : tasks, docs: S.role === 'engineer' ? docs.filter(r => r.engineer === S.user) : docs,
+    issues: S.role === 'engineer' ? issues.filter(r => r.engineer === S.user) : issues, packages: pkgs, appraisals: [], nightActions: [], issueCats: ['Workmanship', 'Materials', 'Formwork', 'Reinforcement', 'Concrete', 'Masonry / plaster', 'Finishes', 'MEP coordination', 'Documentation', 'Testing', 'Housekeeping / protection', 'Safety affecting quality', 'Other'],
+    cfg: {}, codes: ['A', 'B', 'C', 'D', 'I'] };
+}
+/** demo: same answers the server would give, applied to the data on screen */
+async function qcDemoWrite(b) {
+  await new Promise(r => setTimeout(r, 200));
+  const D = S.Q.d, now = Calc.todayStr(), nid = (list, p) => p + String(list.reduce((m, r) => Math.max(m, +(String(r.id).match(/(\d+)$/) || [0, 0])[1]), 0) + 1).padStart(5, '0');
+  const logT = (r, x) => { const tp = QU.type(r.type), c = qFormCheck(tp, x.details || {}, false); Object.assign(r, { status: x.status, execDate: x.execDate, shift: x.shift, details: JSON.stringify(x.details || {}), result: (x.details || {}).result || '', completeness: c.p, notes: x.notes || '', summary: '' });
+    (x.issues || []).forEach(i => D.issues.push(Object.assign({ id: nid(D.issues, 'I-'), taskId: r.id, date: x.execDate, pkg: r.pkg, building: r.building, engineer: r.engineer, status: 'Open', shift: x.shift }, i))); };
+  const logD = (r, x) => Object.assign(r, { status: 'Reviewed', reviewDate: x.reviewDate, shift: x.shift, code: x.code, comments: x.comments, major: x.major, summary: x.summary, notes: x.notes, details: JSON.stringify({ checks: x.checks }), completeness: 90 });
+  switch (b.fn) {
+    case 'qcLogTask': logT(D.tasks.find(r => r.id === b.id), b); return { ok: true };
+    case 'qcSaveTask': {
+      if (b.id) { Object.assign(D.tasks.find(r => r.id === b.id), { type: QU.type(b.type).en, title: b.title, due: b.due, engineer: b.engineer, pkg: b.pkg, building: b.building, priority: b.priority, ref: b.ref }); return { ok: true }; }
+      const engs = S.role === 'engineer' ? [S.user] : b.engineers, ids = [];
+      engs.forEach(e => { const r = { id: nid(D.tasks, 'T-'), type: QU.type(b.type).en, title: b.title || QU.type(b.type).en, engineer: e, due: b.due, pkg: b.pkg, building: b.building, ref: b.ref, priority: b.priority || 'Normal', planned: S.role === 'engineer' ? 'No' : 'Yes', source: S.role === 'engineer' ? 'Engineer' : 'App', status: 'Open', execDate: '', shift: '', result: '', summary: '', completeness: '', notes: '', details: '', checkedBy: '', score: '' }; D.tasks.push(r); ids.push(r.id); if (b.log) logT(r, b.log); });
+      return { ok: true, ids };
+    }
+    case 'qcLogDoc': logD(D.docs.find(r => r.id === b.id), b); return { ok: true };
+    case 'qcSaveDoc': {
+      const dt = QU.doc(b.docType);
+      if (b.id) { Object.assign(D.docs.find(r => r.id === b.id), { docType: dt.en, refNo: b.refNo, title: b.title, rev: b.rev, pkg: b.pkg, building: b.building, from: b.from, received: b.received, engineer: b.engineer, due: b.due || Calc.fmt(Calc.addDays(Calc.parse(b.received), dt.sla)) }); return { ok: true }; }
+      const r = { id: nid(D.docs, 'D-'), docType: dt.en, refNo: b.refNo, title: b.title, rev: b.rev, pkg: b.pkg, building: b.building, from: b.from, received: b.received || now, engineer: S.role === 'engineer' ? S.user : b.engineer, due: b.due || Calc.fmt(Calc.addDays(Calc.parse(b.received || now), dt.sla)), planned: S.role === 'engineer' ? 'No' : 'Yes', status: 'Open', code: '', comments: '', major: '', completeness: '', details: '', checkedBy: '', score: '' };
+      D.docs.push(r); if (b.log) logD(r, b.log); return { ok: true, id: r.id };
+    }
+    case 'qcCheck': { const r = (b.kind === 'doc' ? D.docs : D.tasks).find(x => x.id === b.id); Object.assign(r, b.undo ? { checkedBy: '', score: '', checkNote: '' } : { checkedBy: S.role === 'admin' ? 'Admin' : 'Manager', score: b.score, checkNote: b.note }); return { ok: true }; }
+    case 'qcCancel': Object.assign((b.kind === 'doc' ? D.docs : D.tasks).find(x => x.id === b.id), { status: 'Cancelled' }); return { ok: true };
+    case 'qcDelete': { const L3 = b.kind === 'doc' ? D.docs : D.tasks; L3.splice(L3.findIndex(x => x.id === b.id), 1); return { ok: true }; }
+    case 'qcSaveIssue': D.issues.push(Object.assign({ id: nid(D.issues, 'I-'), engineer: S.user || 'Admin', status: 'Open' }, b)); return { ok: true };
+    case 'qcCloseIssue': Object.assign(D.issues.find(x => x.id === b.id), b.reopen ? { status: 'Open', closedDate: '' } : { status: 'Closed', closedDate: b.closedDate, closeNote: b.closeNote }); return { ok: true };
+    case 'qcSaveAppraisal': D.appraisals.push(Object.assign({ id: nid(D.appraisals, 'A-'), by: S.role === 'admin' ? 'Admin' : 'Manager', created: now }, b)); return { ok: true };
+    case 'qcNight': return { records: [{ name: 'Ahmed Ali', date: Calc.fmt(Calc.addDays(Calc.today(), -1)), hours: 4, pkg: 'CP008', status: 'Approved', notes: 'Night pour' }, { name: 'Mona Samir', date: Calc.fmt(Calc.addDays(Calc.today(), -2)), hours: 3, pkg: 'CP039', status: 'Pending', notes: '' }] };
+    case 'qcEngList': return { engineers: D.engineers.map((n, i) => ({ name: n, status: 'Active', hasPin: i > 0 })), shared: true };
+    case 'qcGenPins': return { pins: [{ name: D.engineers[0], pin: '482915' }] };
+    case 'createRequest': return { ok: true, request: { code: b.code, description: b.description, pkg: b.pkg, building: b.building, discipline: b.discipline, rev: b.rev, inDate: b.inDate, outDate: '', days: '', status: '', latestAction: '', actionBy: '', assignedTo: S.role === 'engineer' ? S.user : b.assignedTo, planned: S.role === 'engineer' ? 'No' : 'Yes', source: 'app' } };
+    default: return { ok: true };
+  }
+}
+
+loadLoginNames();
+
 /* =====================================================================
    20) GLOBAL EVENT WIRING
    ===================================================================== */
@@ -2194,7 +3385,7 @@ document.addEventListener('click', e => {
     const act = a.dataset.action;
     if (act === 'lang') { LANG = LANG === 'ar' ? 'en' : 'ar'; store.set('wir_lang', LANG); applyLang(); }
     else if (act === 'logout') logout();
-    else if (act === 'refresh') { if (S.role) { if (S.view === 'pours') loadPours(true); else loadData(); } }
+    else if (act === 'refresh') { if (S.role) { if (S.view === 'pours') loadPours(true); else if (S.view === 'qc') { loadQC(true); loadData(); } else loadData(); } }
     else if (act === 'print') window.print();
     return;
   }
